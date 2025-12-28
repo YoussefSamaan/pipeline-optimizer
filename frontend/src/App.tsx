@@ -1,21 +1,28 @@
+import { useCallback } from 'react';
 import ReactFlow, {
   Background,
   Controls,
   useNodesState,
-  useEdgesState
+  useEdgesState,
+  addEdge,
 } from 'reactflow';
-import type { Node, Edge } from 'reactflow';
+import type { Node, Edge, Connection } from 'reactflow';
 import 'reactflow/dist/style.css';
 
-import SourceNode from './components/SourceNode';
-import SinkNode from './components/SinkNode';
-import ProcessNode from './components/ProcessNode';
-import { NodeType } from './domain/schema';
+import SourceNode from '@/components/SourceNode';
+import SinkNode from '@/components/SinkNode';
+import ProcessNode from '@/components/ProcessNode';
+import CustomEdge from '@/components/CustomEdge';
+import { NodeType } from '@/domain/schema';
 
 const nodeTypes = {
   [NodeType.SOURCE]: SourceNode,
   [NodeType.SINK]: SinkNode,
   [NodeType.PROCESS]: ProcessNode,
+};
+
+const edgeTypes = {
+  custom: CustomEdge,
 };
 
 const initialNodes: Node[] = [
@@ -44,13 +51,18 @@ const initialNodes: Node[] = [
 ];
 
 const initialEdges: Edge[] = [
-  { id: 'e1-2', source: '1', target: '2' },
-  { id: 'e2-3', source: '2', target: '3' }
+  { id: 'e1-2', source: '1', target: '2', type: 'custom', data: { commodity: 'Water', cap: 100 } },
+  { id: 'e2-3', source: '2', target: '3', type: 'custom', data: { commodity: 'Steam' } }
 ];
 
 function App() {
   const [nodes, , onNodesChange] = useNodesState(initialNodes);
-  const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
+  const onConnect = useCallback(
+    (params: Connection) => setEdges((eds) => addEdge({ ...params, type: 'custom' }, eds)),
+    [setEdges],
+  );
 
   return (
     <div style={{ width: '100vw', height: '100vh' }}>
@@ -59,7 +71,9 @@ function App() {
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         fitView
       >
         <Background />
