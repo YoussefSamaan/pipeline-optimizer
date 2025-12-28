@@ -4,7 +4,7 @@ import ReactFlow, {
   Controls,
   useNodesState,
   useEdgesState,
-  addEdge,
+  ReactFlowProvider
 } from 'reactflow';
 import type { Node, Edge, Connection } from 'reactflow';
 import 'reactflow/dist/style.css';
@@ -14,6 +14,7 @@ import SinkNode from '@/components/SinkNode';
 import ProcessNode from '@/components/ProcessNode';
 import CustomEdge from '@/components/CustomEdge';
 import { NodeType } from '@/domain/schema';
+import { handleConnection } from '@/utils/connectionLogic';
 
 const nodeTypes = {
   [NodeType.SOURCE]: SourceNode,
@@ -55,30 +56,42 @@ const initialEdges: Edge[] = [
   { id: 'e2-3', source: '2', target: '3', type: 'custom', data: { commodity: 'Steam' } }
 ];
 
-function App() {
-  const [nodes, , onNodesChange] = useNodesState(initialNodes);
+function Flow() {
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   const onConnect = useCallback(
-    (params: Connection) => setEdges((eds) => addEdge({ ...params, type: 'custom' }, eds)),
-    [setEdges],
+    (params: Connection) => {
+      const { nodes: newNodes, edges: newEdges } = handleConnection(nodes, edges, params);
+      setNodes(newNodes);
+      setEdges(newEdges);
+    },
+    [nodes, edges, setNodes, setEdges],
   );
 
   return (
+    <ReactFlow
+      nodes={nodes}
+      edges={edges}
+      onNodesChange={onNodesChange}
+      onEdgesChange={onEdgesChange}
+      onConnect={onConnect}
+      nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
+      fitView
+    >
+      <Background />
+      <Controls />
+    </ReactFlow>
+  );
+}
+
+function App() {
+  return (
     <div style={{ width: '100vw', height: '100vh' }}>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        fitView
-      >
-        <Background />
-        <Controls />
-      </ReactFlow>
+      <ReactFlowProvider>
+        <Flow />
+      </ReactFlowProvider>
     </div>
   );
 }
