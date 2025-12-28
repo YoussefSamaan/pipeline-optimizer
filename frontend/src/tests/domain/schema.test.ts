@@ -4,11 +4,11 @@ import {
     SolveStatus,
     ObjectiveKind,
     NodeType
-} from '../../domain/schema';
+} from '@/domain/schema';
 import type {
     NodeSpec,
     SolveRequest
-} from '../../domain/schema';
+} from '@/domain/schema';
 
 describe('Domain Schema', () => {
     it('should allow creating a valid SolveRequest object', () => {
