@@ -32,17 +32,9 @@ export default function CustomEdge({
             <EdgeLabelRenderer>
                 <div
                     style={{
-                        position: 'absolute',
                         transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
-                        fontSize: 12,
-                        pointerEvents: 'all',
-                        backgroundColor: '#fff',
-                        padding: '5px',
-                        border: '1px solid #ccc',
-                        borderRadius: '5px',
-                        textAlign: 'center',
                     }}
-                    className="nodrag nopan"
+                    className="absolute pointer-events-auto bg-white p-1 border border-gray-300 rounded text-center text-xs nodrag nopan"
                 >
                     {data?.commodity && <div><strong>{data.commodity}</strong></div>}
                     {data?.cap !== undefined && <div>Cap: {data.cap}</div>}

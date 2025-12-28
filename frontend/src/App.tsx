@@ -86,9 +86,11 @@ function Flow() {
   );
 }
 
+// ... (keeping imports)
+
 function App() {
   return (
-    <div style={{ width: '100vw', height: '100vh' }}>
+    <div className="w-screen h-screen">
       <ReactFlowProvider>
         <Flow />
       </ReactFlowProvider>
