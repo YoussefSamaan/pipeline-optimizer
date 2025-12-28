@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { handleConnection } from '../../utils/connectionLogic';
-import { NodeType } from '../../domain/schema';
+import { handleConnection } from '@/utils/connectionLogic';
+import { NodeType } from '@/domain/schema';
+import type { ProcessData } from '@/domain/schema';
 import type { Node, Edge, Connection } from 'reactflow';
 
 describe('handleConnection', () => {
@@ -203,8 +204,7 @@ describe('handleConnection', () => {
                 id: 'p1',
                 type: NodeType.PROCESS,
                 position: { x: 100, y: 0 },
-                // @ts-ignore - forcing undefined inputs for coverage
-                data: { run_cost: 1, outputs: [] }
+                data: { run_cost: 1, outputs: [] } as unknown as ProcessData
             }
         ];
         const edges: Edge[] = [];

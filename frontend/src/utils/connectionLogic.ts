@@ -1,7 +1,7 @@
 import { addEdge } from 'reactflow';
 import type { Edge, Node, Connection } from 'reactflow';
-import { NodeType } from '../domain/schema';
-import type { SourceData, SinkData, ProcessData, EdgeSpec } from '../domain/schema';
+import { NodeType } from '@/domain/schema';
+import type { SourceData, SinkData, ProcessData, EdgeSpec } from '@/domain/schema';
 
 export function handleConnection(
     nodes: Node[],
