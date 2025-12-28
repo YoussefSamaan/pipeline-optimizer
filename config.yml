@@ -3,10 +3,21 @@
 backend:
   port: 8000
   host: "0.0.0.0"
-  coverage_threshold: 90
+  coverage_threshold: 98
   version: "v1"
   checks:
     lint: true
     format: true
     type_check: true
     test: true
+
+frontend:
+  port: 3000
+  host: "0.0.0.0"
+  coverage_threshold: 98
+  version: "v1"
+  checks:
+    lint: true
+    type_check: true
+    test: true
+    build: true
