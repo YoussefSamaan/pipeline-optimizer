@@ -11,7 +11,7 @@ export default defineConfig({
     setupFiles: './src/tests/setup.ts',
     css: true,
     coverage: {
-      exclude: ['src/main.tsx', 'eslint.config.js', 'vite.config.ts', 'src/tests/**'],
+      exclude: ['src/main.tsx', 'eslint.config.js', 'vite.config.ts', 'src/tests/**', 'dist/**', 'public/**'],
     },
   },
   resolve: {
