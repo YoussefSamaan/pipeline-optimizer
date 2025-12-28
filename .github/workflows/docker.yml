@@ -29,17 +29,6 @@ jobs:
             dockerfile: ./frontend/Dockerfile
             image: pipeline-optimizer-frontend
 
-          # 3) Full-stack image (using root Dockerfile if it exists, otherwise skip or adjust)
-          # Assuming root Dockerfile exists or we want to try building it.
-          # The plan said uncomment fullstack if feasible.
-          # Checking file list, there is a docker-compose.yml but maybe no root Dockerfile.
-          # List showed 'docker-compose.yml' but not 'Dockerfile' in root?
-          # Step 4 showed: .DS_Store, .git, .github, .gitignore, .pytest_cache, FRONTEND_REBUILD_PLAN.md, Makefile, README.md, backend, config.yml, context, docker-compose.yml, frontend, run_backend.sh, run_frontend.sh.
-          # So NO root Dockerfile. I will NOT uncomment fullstack image section yet or I'll check if I should create one.
-          # The USER comment said "we can uncomment the base one as well if everything works".
-          # But if the file doesn't exist, it will fail.
-          # I'll checking if Dockerfile exists in root first.
-
     steps:
       - uses: actions/checkout@v4
 
