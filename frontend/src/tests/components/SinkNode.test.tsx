@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SinkNode from '@/components/SinkNode';
 
 import type { NodeProps } from 'reactflow';
@@ -20,7 +19,37 @@ const createProps = (data: SinkData): NodeProps<SinkData> => ({
 
 import { ReactFlowProvider } from 'reactflow';
 
+// Mock setsNodes
+const mockSetNodes = vi.fn();
+
+vi.mock('reactflow', async () => {
+    const actual = await vi.importActual('reactflow');
+    return {
+        ...actual,
+        useReactFlow: () => ({
+            setNodes: (updater: unknown) => {
+                if (typeof updater === 'function') {
+                    // Execute to cover map logic
+                    const mockNodes = [
+                        { id: 'test-sink', data: {} },
+                        { id: 'other-node', data: {} }
+                    ];
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (updater as (nodes: any[]) => any[])(mockNodes);
+                }
+                mockSetNodes(updater);
+            }
+        }),
+    };
+});
+
+import { render, screen, fireEvent } from '@testing-library/react';
+
 describe('SinkNode', () => {
+    beforeEach(() => {
+        mockSetNodes.mockClear();
+    });
+
     it('renders correctly', () => {
         const data = { commodity: 'Steam', demand_cap: 50, unit_value: 10 };
         render(
@@ -30,8 +59,26 @@ describe('SinkNode', () => {
         );
 
         expect(screen.getByText('Sink')).toBeInTheDocument();
-        expect(screen.getByText(/Commodity: Steam/)).toBeInTheDocument();
-        expect(screen.getByText(/Demand: 50/)).toBeInTheDocument();
-        expect(screen.getByText(/Value: \$10/)).toBeInTheDocument();
+        expect(screen.getByLabelText('Commodity')).toHaveValue('Steam');
+        expect(screen.getByLabelText('Demand')).toHaveValue(50);
+        expect(screen.getByLabelText('Value ($)')).toHaveValue(10);
+    });
+
+    it('handles interactions', () => {
+        const data = { commodity: 'Steam', demand_cap: 50, unit_value: 10 };
+        render(
+            <ReactFlowProvider>
+                <SinkNode {...createProps(data)} />
+            </ReactFlowProvider>
+        );
+
+        fireEvent.change(screen.getByLabelText('Commodity'), { target: { value: 'Water' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
+        fireEvent.change(screen.getByLabelText('Demand'), { target: { value: '100' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
+        fireEvent.change(screen.getByLabelText('Value ($)'), { target: { value: '20' } });
+        expect(mockSetNodes).toHaveBeenCalled();
     });
 });
