@@ -137,6 +137,64 @@ describe('handleConnection', () => {
         expect(updatedSink?.data.commodity).toBe('Empty');
     });
 
+    it('allows parallel edges for different commodities but prevents duplicates', () => {
+        const nodes: Node[] = [
+            { id: 's1', type: NodeType.SOURCE, position: { x: 0, y: 0 }, data: { commodity: 'Water', supply_cap: 100, unit_cost: 1 } },
+            { id: 'k1', type: NodeType.SINK, position: { x: 100, y: 0 }, data: { commodity: 'Empty', demand_cap: 0, unit_value: 0 } }
+        ];
+
+        // Existing edge carrying Water
+        const existingEdge: Edge = {
+            id: 'e1',
+            source: 's1',
+            target: 'k1',
+            type: 'custom',
+            data: { commodity: 'Water' }
+        };
+
+        const edges = [existingEdge];
+
+        // 1. Try connecting Water again -> Should return same edges (no duplicate)
+        const connSame = { source: 's1', target: 'k1', sourceHandle: null, targetHandle: null };
+        const resSame = handleConnection(nodes, edges, connSame, 'Water');
+        expect(resSame.edges.length).toBe(1);
+
+        // 2. Try connecting Steam (Different commodity)
+        const pNodes: Node[] = [
+            {
+                id: 'p1',
+                type: NodeType.PROCESS,
+                position: { x: 0, y: 0 },
+                data: {
+                    run_cost: 0,
+                    inputs: [],
+                    outputs: [
+                        { commodity: 'Water', qty: 1 },
+                        { commodity: 'Steam', qty: 1 }
+                    ]
+                }
+            },
+            { id: 'k1', type: NodeType.SINK, position: { x: 100, y: 0 }, data: { commodity: '', demand_cap: 0, unit_value: 0 } }
+        ];
+
+        const edgeWater: Edge = {
+            id: 'ew',
+            source: 'p1',
+            target: 'k1',
+            type: 'custom',
+            data: { commodity: 'Water' }
+        };
+        const pEdges = [edgeWater];
+
+        // Connect Steam
+        const connSteam = { source: 'p1', target: 'k1', sourceHandle: null, targetHandle: null };
+        const resSteam = handleConnection(pNodes, pEdges, connSteam, 'Steam');
+
+        expect(resSteam.edges.length).toBe(2);
+        expect(resSteam.edges[1].data.commodity).toBe('Steam');
+        expect(resSteam.edges[1].id).not.toBe(edgeWater.id);
+    });
+
     it('ignores non-target nodes during update', () => {
         const nodes: Node[] = [
             {
@@ -216,5 +274,87 @@ describe('handleConnection', () => {
         // Should initialize inputs array and add commodity
         expect(updatedTarget?.data.inputs).toHaveLength(1);
         expect(updatedTarget?.data.inputs[0].commodity).toBe('Water');
+    });
+
+    it('uses selectedCommodity if provided', () => {
+        const nodes: Node[] = [
+            {
+                id: 'p1',
+                type: NodeType.PROCESS,
+                position: { x: 0, y: 0 },
+                data: {
+                    run_cost: 1,
+                    inputs: [],
+                    outputs: [
+                        { commodity: 'A', qty: 1 },
+                        { commodity: 'B', qty: 1 }
+                    ]
+                }
+            },
+            {
+                id: 'k1',
+                type: NodeType.SINK,
+                position: { x: 100, y: 0 },
+                data: { commodity: 'Empty', demand_cap: 0, unit_value: 0 }
+            }
+        ];
+        const edges: Edge[] = [];
+        const connection: Connection = { source: 'p1', target: 'k1', sourceHandle: null, targetHandle: null };
+
+        const result = handleConnection(nodes, edges, connection, 'B');
+
+        const updatedSink = result.nodes.find(n => n.id === 'k1');
+        expect(updatedSink?.data.commodity).toBe('B');
+        expect(result.edges[0].data.commodity).toBe('B');
+    });
+
+    it('defaults to first output if selectedCommodity not provided', () => {
+        const nodes: Node[] = [
+            {
+                id: 'p1',
+                type: NodeType.PROCESS,
+                position: { x: 0, y: 0 },
+                data: {
+                    run_cost: 1,
+                    inputs: [],
+                    outputs: [
+                        { commodity: 'A', qty: 1 },
+                        { commodity: 'B', qty: 1 }
+                    ]
+                }
+            },
+            {
+                id: 'k1',
+                type: NodeType.SINK,
+                position: { x: 100, y: 0 },
+                data: { commodity: 'Empty', demand_cap: 0, unit_value: 0 }
+            }
+        ];
+        const edges: Edge[] = [];
+        const connection: Connection = { source: 'p1', target: 'k1', sourceHandle: null, targetHandle: null };
+
+        const result = handleConnection(nodes, edges, connection);
+
+        expect(result.edges[0].data.commodity).toBe('A');
+    });
+
+    it('returns early if connection source or target is missing', () => {
+        const nodes: Node[] = [];
+        const edges: Edge[] = [];
+
+        // Case 1: Both undefined
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let invalidConn = { source: undefined, target: undefined } as any;
+        expect(handleConnection(nodes, edges, invalidConn).edges.length).toBe(0);
+
+        // Case 2: Source valid, target undefined
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        invalidConn = { source: 's1', target: undefined } as any;
+        expect(handleConnection(nodes, edges, invalidConn).edges.length).toBe(0);
+
+        // Case 3: Source undefined, target valid
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        invalidConn = { source: undefined, target: 't1' } as any;
+        expect(handleConnection(nodes, edges, invalidConn).edges.length).toBe(0);
     });
 });

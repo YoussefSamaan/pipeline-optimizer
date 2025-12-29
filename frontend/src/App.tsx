@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import ReactFlow, {
   Background,
   Controls,
@@ -13,7 +13,9 @@ import SourceNode from '@/components/SourceNode';
 import SinkNode from '@/components/SinkNode';
 import ProcessNode from '@/components/ProcessNode';
 import CustomEdge from '@/components/CustomEdge';
+import OutputSelectionModal from '@/components/OutputSelectionModal';
 import { NodeType } from '@/domain/schema';
+import type { ProcessData } from '@/domain/schema';
 import { handleConnection } from '@/utils/connectionLogic';
 
 const nodeTypes = {
@@ -59,34 +61,71 @@ const initialEdges: Edge[] = [
 function Flow() {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const [pendingConnection, setPendingConnection] = useState<Connection | null>(null);
+  const [availableOutputs, setAvailableOutputs] = useState<string[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const onConnect = useCallback(
     (params: Connection) => {
+      const sourceNode = nodes.find((n) => n.id === params.source);
+
+      if (sourceNode?.type === NodeType.PROCESS) {
+        const data = sourceNode.data as ProcessData;
+        if (data.outputs && data.outputs.length > 1) {
+          // Multiple outputs: ask user
+          setPendingConnection(params);
+          setAvailableOutputs(data.outputs.map(o => o.commodity));
+          setIsModalOpen(true);
+          return;
+        }
+      }
+
       const { nodes: newNodes, edges: newEdges } = handleConnection(nodes, edges, params);
       setNodes(newNodes);
       setEdges(newEdges);
     },
-    [nodes, edges, setNodes, setEdges],
+    [nodes, edges, setNodes, setEdges, setPendingConnection, setAvailableOutputs, setIsModalOpen],
   );
+
+  const onModalSelect = (commodity: string) => {
+    if (pendingConnection) {
+      const { nodes: newNodes, edges: newEdges } = handleConnection(nodes, edges, pendingConnection, commodity);
+      setNodes(newNodes);
+      setEdges(newEdges);
+    }
+    onModalClose();
+  };
+
+  const onModalClose = () => {
+    setIsModalOpen(false);
+    setPendingConnection(null);
+    setAvailableOutputs([]);
+  };
 
   return (
-    <ReactFlow
-      nodes={nodes}
-      edges={edges}
-      onNodesChange={onNodesChange}
-      onEdgesChange={onEdgesChange}
-      onConnect={onConnect}
-      nodeTypes={nodeTypes}
-      edgeTypes={edgeTypes}
-      fitView
-    >
-      <Background />
-      <Controls />
-    </ReactFlow>
+    <>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        fitView
+      >
+        <Background />
+        <Controls />
+      </ReactFlow>
+      <OutputSelectionModal
+        isOpen={isModalOpen}
+        outputs={availableOutputs}
+        onSelect={onModalSelect}
+        onCancel={onModalClose}
+      />
+    </>
   );
 }
-
-// ... (keeping imports)
 
 function App() {
   return (

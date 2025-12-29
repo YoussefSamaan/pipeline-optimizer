@@ -6,7 +6,8 @@ import type { SourceData, SinkData, ProcessData, EdgeSpec } from '@/domain/schem
 export function handleConnection(
     nodes: Node[],
     edges: Edge[],
-    connection: Connection
+    connection: Connection,
+    selectedCommodity?: string
 ): { nodes: Node[]; edges: Edge[] } {
     const sourceNode = nodes.find((n) => n.id === connection.source);
     const targetNode = nodes.find((n) => n.id === connection.target);
@@ -23,9 +24,15 @@ export function handleConnection(
         commodityToPropagate = data.commodity;
     } else if (sourceNode.type === NodeType.PROCESS) {
         const data = sourceNode.data as ProcessData;
-        // Default to first output for now
-        if (data.outputs && data.outputs.length > 0) {
-            commodityToPropagate = data.outputs[0].commodity;
+        if (selectedCommodity) {
+            // If implicit choice provided
+            const output = data.outputs?.find(o => o.commodity === selectedCommodity);
+            if (output) commodityToPropagate = output.commodity;
+        } else {
+            // Default to first output if single, or if logic dictates
+            if (data.outputs && data.outputs.length > 0) {
+                commodityToPropagate = data.outputs[0].commodity;
+            }
         }
     }
 
@@ -64,15 +71,39 @@ export function handleConnection(
         return node;
     });
 
+    // Check for existing edge with same commodity
+    const existingEdge = edges.find(
+        (e) =>
+            e.source === connection.source &&
+            e.target === connection.target &&
+            e.data?.commodity === commodityToPropagate
+    );
+
+    if (existingEdge) {
+        // Edge already exists, do nothing or update if needed
+        return { nodes, edges };
+    }
+
     // Create edge with commodity data
     const edgeData: Partial<EdgeSpec> = {
         commodity: commodityToPropagate,
     };
 
-    const newEdges = addEdge(
-        { ...connection, type: 'custom', data: edgeData },
-        edges
-    );
+    // Create a unique ID for the new edge to avoid collisions
+
+    // Use high precision timestamp and random suffix
+    const newEdgeId = `e-${connection.source}-${connection.target}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+
+    const newEdge: Edge = {
+        id: newEdgeId,
+        source: connection.source!,
+        target: connection.target!,
+        type: 'custom',
+        data: edgeData,
+    };
+
+    // Add new edge to the list
+    const newEdges = [...edges, newEdge];
 
     return { nodes: newNodes, edges: newEdges };
 }

@@ -78,7 +78,23 @@ describe('SinkNode', () => {
         fireEvent.change(screen.getByLabelText('Demand'), { target: { value: '100' } });
         expect(mockSetNodes).toHaveBeenCalled();
 
+        // Clear Demand to test fallback
+        fireEvent.change(screen.getByLabelText('Demand'), { target: { value: '' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
         fireEvent.change(screen.getByLabelText('Value ($)'), { target: { value: '20' } });
         expect(mockSetNodes).toHaveBeenCalled();
+
+        // Clear input to test fallback
+        fireEvent.change(screen.getByLabelText('Value ($)'), { target: { value: '' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
+        // Verify update function
+        const lastCall = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
+        const dummyNodes = [{ id: 'test-sink', data: { commodity: 'Steam' } }];
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const result = lastCall(dummyNodes as any);
+        // Expect fallback to 0
+        expect(result[0].data.unit_value).toBe(0);
     });
 });

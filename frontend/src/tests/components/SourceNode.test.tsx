@@ -81,5 +81,20 @@ describe('SourceNode', () => {
 
         fireEvent.change(screen.getByLabelText('Cost ($)'), { target: { value: '10' } });
         expect(mockSetNodes).toHaveBeenCalled();
+
+        // Clear Cost to test fallback
+        fireEvent.change(screen.getByLabelText('Cost ($)'), { target: { value: '' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
+        // Clear input
+        fireEvent.change(screen.getByLabelText('Cap'), { target: { value: '' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
+        // Verify update function
+        const updateFn = mockSetNodes.mock.calls[0][0];
+        const dummyNodes = [{ id: 'test-source', data: { commodity: 'Water' } }];
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const result = updateFn(dummyNodes as any);
+        expect(result[0].data.commodity).toBe('Gas');
     });
 });
