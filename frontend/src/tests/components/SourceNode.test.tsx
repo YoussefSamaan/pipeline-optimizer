@@ -40,7 +40,10 @@ vi.mock('reactflow', async () => {
                     (updater as (nodes: any[]) => any[])(mockNodes);
                 }
                 mockSetNodes(updater);
-            }
+            },
+            setEdges: vi.fn(),
+            getNodes: () => [{ id: 'test-source', type: 'source', data: { commodity: 'Water' } }],
+            getEdges: () => []
         }),
     };
 });
@@ -79,22 +82,27 @@ describe('SourceNode', () => {
         );
 
         // Inputs should be present
-        expect(screen.getByLabelText('Commodity')).toHaveValue('Water');
+        expect(screen.getByLabelText('Name')).toHaveValue('');
+        expect(screen.getByDisplayValue('Water')).toBeInTheDocument();
         expect(screen.getByLabelText('Cap')).toHaveValue(100);
         expect(screen.getByLabelText('Cost ($)')).toHaveValue(5);
     });
 
-    it('handles interactions in expanded mode', () => {
+    it('handles interactions when selected', () => {
         const data = { commodity: 'Water', supply_cap: 100, unit_cost: 5 };
-        const props = { ...createProps(data), selected: true }; // Must be selected to interact
-
+        const props = { ...createProps(data), selected: true };
         render(
             <ReactFlowProvider>
                 <SourceNode {...props} />
             </ReactFlowProvider>
         );
 
-        fireEvent.change(screen.getByLabelText('Commodity'), { target: { value: 'Gas' } });
+        // Test Name Update
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Well 1' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
+        // Test Commodity Update
+        fireEvent.change(screen.getByDisplayValue('Water'), { target: { value: 'H2O' } });
         expect(mockSetNodes).toHaveBeenCalled();
 
         fireEvent.change(screen.getByLabelText('Cap'), { target: { value: '200' } });
@@ -110,12 +118,18 @@ describe('SourceNode', () => {
         // Clear input
         fireEvent.change(screen.getByLabelText('Cap'), { target: { value: '' } });
         expect(mockSetNodes).toHaveBeenCalled();
-
-        // Verify update function
+        // Verify update function (1st call - Name)
         const updateFn = mockSetNodes.mock.calls[0][0];
         const dummyNodes = [{ id: 'test-source', data: { commodity: 'Water' } }];
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const result = updateFn(dummyNodes as any);
-        expect(result[0].data.commodity).toBe('Gas');
+        const result = (updateFn as any)(dummyNodes);
+        expect(result[0].data.name).toBe('Well 1');
+
+        // Verify update function (2nd call - Commodity)
+        const nodesArg = mockSetNodes.mock.calls[1][0];
+        // Now it's a direct array call due to propagation logic
+        expect(nodesArg).toBeInstanceOf(Array);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        expect((nodesArg as any)[0].data.commodity).toBe('H2O');
     });
 });

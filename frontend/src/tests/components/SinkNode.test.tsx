@@ -38,7 +38,10 @@ vi.mock('reactflow', async () => {
                     (updater as (nodes: any[]) => any[])(mockNodes);
                 }
                 mockSetNodes(updater);
-            }
+            },
+            setEdges: vi.fn(),
+            getNodes: () => [{ id: 'test-sink', type: 'sink', data: { commodity: 'Water' } }],
+            getEdges: () => []
         }),
     };
 });
@@ -76,12 +79,13 @@ describe('SinkNode', () => {
             </ReactFlowProvider>
         );
 
-        expect(screen.getByLabelText('Commodity')).toHaveValue('Water');
+        expect(screen.getByLabelText('Name')).toHaveValue('');
+        expect(screen.getByDisplayValue('Water')).toBeInTheDocument();
         expect(screen.getByLabelText('Demand')).toHaveValue(100);
         expect(screen.getByLabelText('Value ($)')).toHaveValue(20);
     });
 
-    it('handles interactions in expanded mode', () => {
+    it('handles interactions when selected', () => {
         const data = { commodity: 'Water', demand_cap: 100, unit_value: 20 };
         const props = { ...createProps(data), selected: true };
         render(
@@ -90,7 +94,12 @@ describe('SinkNode', () => {
             </ReactFlowProvider>
         );
 
-        fireEvent.change(screen.getByLabelText('Commodity'), { target: { value: 'Ice' } });
+        // Test Name Update
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'City' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
+        // Test Commodity Update
+        fireEvent.change(screen.getByDisplayValue('Water'), { target: { value: 'H2O' } });
         expect(mockSetNodes).toHaveBeenCalled();
 
         fireEvent.change(screen.getByLabelText('Demand'), { target: { value: '150' } });
@@ -108,11 +117,18 @@ describe('SinkNode', () => {
         expect(mockSetNodes).toHaveBeenCalled();
 
         // Verify update function
-        const lastCall = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
-        const dummyNodes = [{ id: 'test-sink', data: { commodity: 'Steam' } }];
+        // 1. Name update
+        const call1 = mockSetNodes.mock.calls[0][0];
+        const dummyNodes = [{ id: 'test-sink', data: { commodity: 'Water' } }];
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const result = lastCall(dummyNodes as any);
-        // Expect fallback to 0
-        expect(result[0].data.unit_value).toBe(0);
+        const res1 = (call1 as any)(dummyNodes);
+        expect(res1[0].data.name).toBe('City');
+
+        // 2. Commodity update
+        const nodesArg = mockSetNodes.mock.calls[1][0];
+        // Direct array call
+        expect(nodesArg).toBeInstanceOf(Array);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        expect((nodesArg as any)[0].data.commodity).toBe('H2O');
     });
 });

@@ -3,9 +3,10 @@ import { Handle, Position, useReactFlow } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { Plus, X } from 'lucide-react';
 import type { ProcessData } from '../domain/schema';
+import { propagateCommodityRename } from '../utils/graphUtils';
 
 export default function ProcessNode({ id, data, selected }: NodeProps<ProcessData>) {
-    const { setNodes } = useReactFlow();
+    const { setNodes, setEdges, getNodes, getEdges } = useReactFlow();
 
     const updateField = useCallback((field: keyof ProcessData, value: string | number | undefined) => {
         setNodes((nds) =>
@@ -20,17 +21,36 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
 
     // Helper to update item in a list (inputs or outputs)
     const updateList = useCallback((type: 'inputs' | 'outputs', index: number, field: 'commodity' | 'qty', value: string | number) => {
-        setNodes((nds) =>
-            nds.map((node) => {
-                if (node.id === id) {
-                    const list = [...(node.data[type] || [])];
-                    list[index] = { ...list[index], [field]: value };
-                    return { ...node, data: { ...node.data, [type]: list } };
-                }
-                return node;
-            })
-        );
-    }, [id, setNodes]);
+        if (field === 'commodity' && typeof value === 'string') {
+            const list = [...(data[type] || [])];
+            const oldCommodity = list[index].commodity;
+            const newCommodity = value;
+
+            const direction = type === 'inputs' ? 'upstream' : 'downstream';
+
+            const { nodes, edges } = propagateCommodityRename(
+                getNodes(),
+                getEdges(),
+                id,
+                oldCommodity,
+                newCommodity,
+                direction
+            );
+            setNodes(nodes);
+            setEdges(edges);
+        } else {
+            setNodes((nds) =>
+                nds.map((node) => {
+                    if (node.id === id) {
+                        const list = [...(node.data[type] || [])];
+                        list[index] = { ...list[index], [field]: value };
+                        return { ...node, data: { ...node.data, [type]: list } };
+                    }
+                    return node;
+                })
+            );
+        }
+    }, [id, data, setNodes, setEdges, getNodes, getEdges]);
 
     const addItem = useCallback((type: 'inputs' | 'outputs') => {
         setNodes((nds) =>
@@ -63,7 +83,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
             <Handle type="target" position={Position.Left} className="!bg-blue-500" />
 
             <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">
-                <span>Process</span>
+                <span>{data.name || 'Process'}</span>
                 <span className="text-[10px] text-gray-400">ID: {id}</span>
             </div>
 
@@ -75,8 +95,8 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                         <span>Cap: {data.run_cap ?? '∞'}</span>
                     </div>
                     <div className="flex flex-col gap-0.5 text-[9px] text-gray-500 mt-1 text-left px-1">
-                        <div className="truncate">In: {(data.inputs || []).map(i => i.commodity).join(', ') || '-'}</div>
-                        <div className="truncate">Out: {(data.outputs || []).map(o => o.commodity).join(', ') || '-'}</div>
+                        <div className="truncate">In: {(data.inputs || []).map(i => `${i.commodity} (${i.qty})`).join(', ') || '-'}</div>
+                        <div className="truncate">Out: {(data.outputs || []).map(o => `${o.commodity} (${o.qty})`).join(', ') || '-'}</div>
                     </div>
                 </div>
             )}
@@ -85,13 +105,24 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
             {selected && (
                 <>
                     {/* Scalar Fields */}
-                    <div className="flex gap-2 mb-2">
+                    <div className="flex gap-2 mb-2 items-end">
+                        <div className="flex flex-col">
+                            <label className="text-[10px] text-gray-500">Name</label>
+                            <input
+                                type="text"
+                                aria-label="Name"
+                                placeholder="Process"
+                                className="border border-gray-300 rounded px-1 py-0.5 w-24 text-xs outline-none focus:border-blue-400"
+                                value={data.name || ''}
+                                onChange={(e) => updateField('name', e.target.value)}
+                            />
+                        </div>
                         <div className="flex flex-col">
                             <label className="text-[10px] text-gray-500">Run Cost</label>
                             <input
                                 type="number"
                                 aria-label="Run Cost"
-                                className="border border-gray-300 rounded px-1 py-0.5 w-20 text-xs outline-none focus:border-blue-400"
+                                className="border border-gray-300 rounded px-1 py-0.5 w-16 text-xs outline-none focus:border-blue-400 no-spinner"
                                 value={data.run_cost}
                                 onChange={(e) => updateField('run_cost', parseFloat(e.target.value) || 0)}
                             />
@@ -102,7 +133,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                                 type="number"
                                 placeholder="∞"
                                 aria-label="Run Cap"
-                                className="border border-gray-300 rounded px-1 py-0.5 w-20 text-xs outline-none focus:border-blue-400"
+                                className="border border-gray-300 rounded px-1 py-0.5 w-16 text-xs outline-none focus:border-blue-400 no-spinner"
                                 value={data.run_cap ?? ''}
                                 onChange={(e) => updateField('run_cap', e.target.value === '' ? undefined : parseFloat(e.target.value))}
                             />
@@ -126,7 +157,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                                     />
                                     <input
                                         type="number"
-                                        className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300"
+                                        className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300 no-spinner"
                                         value={item.qty}
                                         aria-label={`Input Qty ${idx}`}
                                         onChange={(e) => updateList('inputs', idx, 'qty', parseFloat(e.target.value))}
@@ -156,7 +187,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                                     />
                                     <input
                                         type="number"
-                                        className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300"
+                                        className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300 no-spinner"
                                         value={item.qty}
                                         aria-label={`Output Qty ${idx}`}
                                         onChange={(e) => updateList('outputs', idx, 'qty', parseFloat(e.target.value))}

@@ -27,12 +27,14 @@ export enum NodeType {
 
 // Data structures
 export interface SourceData {
+    name?: string;
     commodity: string;
     supply_cap: number; // float ge=0
     unit_cost: number; // default 0.0
 }
 
 export interface SinkData {
+    name?: string;
     commodity: string;
     demand_cap: number; // float ge=0
     unit_value: number; // default 0.0
@@ -44,6 +46,7 @@ export interface ProcessIO {
 }
 
 export interface ProcessData {
+    name?: string;
     inputs: ProcessIO[];
     outputs: ProcessIO[];
     run_cap?: number; // float ge=0, optional

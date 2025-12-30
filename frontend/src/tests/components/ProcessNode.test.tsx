@@ -42,7 +42,18 @@ vi.mock('reactflow', async () => {
                     (updater as (nodes: any[]) => any[])(mockNodes);
                 }
                 mockSetNodes(updater);
-            }
+            },
+            setEdges: vi.fn(),
+            getNodes: () => [{
+                id: 'test-process',
+                type: 'process',
+                data: {
+                    run_cost: 0,
+                    inputs: [{ commodity: 'Water', qty: 1 }],
+                    outputs: [{ commodity: 'Steam', qty: 1 }]
+                }
+            }],
+            getEdges: () => []
         }),
     };
 });
@@ -69,9 +80,9 @@ describe('ProcessNode', () => {
         expect(screen.getByText('Run $: 10')).toBeInTheDocument();
         expect(screen.getByText('Cap: 100')).toBeInTheDocument();
 
-        // Should list actual commodities
-        expect(screen.getByText('In: Water')).toBeInTheDocument();
-        expect(screen.getByText('Out: Steam')).toBeInTheDocument();
+        // Should list actual commodities with quantities
+        expect(screen.getByText('In: Water (1)')).toBeInTheDocument();
+        expect(screen.getByText('Out: Steam (1)')).toBeInTheDocument();
     });
 
     it('renders collapsed view with infinite cap', () => {
@@ -121,6 +132,7 @@ describe('ProcessNode', () => {
             </ReactFlowProvider>
         );
 
+        expect(screen.getByLabelText('Name')).toHaveValue('');
         expect(screen.getByLabelText('Run Cost')).toHaveValue(10);
         expect(screen.getByDisplayValue('Water')).toBeInTheDocument();
         expect(screen.getByDisplayValue('Steam')).toBeInTheDocument();
@@ -139,6 +151,10 @@ describe('ProcessNode', () => {
             </ReactFlowProvider>
         );
 
+        // Test Name Update
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Boiler' } });
+        expect(mockSetNodes).toHaveBeenCalled();
+
         // Test Run Cost Update
         fireEvent.change(screen.getByLabelText('Run Cost'), { target: { value: '20' } });
         expect(mockSetNodes).toHaveBeenCalled();
@@ -156,6 +172,12 @@ describe('ProcessNode', () => {
         const waterInput = screen.getByDisplayValue('Water');
         fireEvent.change(waterInput, { target: { value: 'H2O' } });
         expect(mockSetNodes).toHaveBeenCalled();
+
+        // Verify propagation call (array)
+        const nodesArg = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
+        expect(nodesArg).toBeInstanceOf(Array);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        expect((nodesArg as any)[0].data.inputs[0].commodity).toBe('H2O');
 
         // Test Remove Item
         const removeButtons = screen.getAllByRole('button', { name: /remove/i });
@@ -201,6 +223,12 @@ describe('ProcessNode', () => {
         const outputComm = screen.getByLabelText('Output Commodity 0');
         fireEvent.change(outputComm, { target: { value: 'Electricity' } });
         expect(mockSetNodes).toHaveBeenCalled();
+
+        // Verify propagation call (array)
+        const nodesArg = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
+        expect(nodesArg).toBeInstanceOf(Array);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        expect((nodesArg as any)[0].data.outputs[0].commodity).toBe('Electricity');
 
         // Update Output Qty
         const outputQty = screen.getByLabelText('Output Qty 0');
