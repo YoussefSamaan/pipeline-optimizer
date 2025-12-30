@@ -77,7 +77,7 @@ export default function SourceNode({ id, data, selected }: NodeProps<SourceData>
                     </div>
                 </div>
             )}
-            <Handle type="source" position={Position.Bottom} className="!bg-green-500" />
+            <Handle type="source" position={Position.Right} className="!bg-green-500" />
         </div>
     );
 }

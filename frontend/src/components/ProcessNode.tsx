@@ -60,7 +60,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
 
     return (
         <div className={`p-2 border rounded-md bg-white min-w-[200px] shadow-sm transition-all ${selected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-blue-300'}`}>
-            <Handle type="target" position={Position.Top} className="!bg-blue-500" />
+            <Handle type="target" position={Position.Left} className="!bg-blue-500" />
 
             <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">
                 <span>Process</span>
@@ -171,7 +171,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                 </>
             )}
 
-            <Handle type="source" position={Position.Bottom} className="!bg-blue-500" />
+            <Handle type="source" position={Position.Right} className="!bg-blue-500" />
         </div>
     );
 }

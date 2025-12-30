@@ -25,7 +25,7 @@ export default function SinkNode({ id, data, selected }: NodeProps<SinkData>) {
 
     return (
         <div className={`p-2 border rounded-md bg-white min-w-[150px] shadow-sm transition-all ${selected ? 'border-purple-500 ring-2 ring-purple-100' : 'border-purple-300'}`}>
-            <Handle type="target" position={Position.Top} className="!bg-purple-500" />
+            <Handle type="target" position={Position.Left} className="!bg-purple-500" />
             <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">
                 <span>Sink</span>
                 <span className="text-[10px] text-gray-400">ID: {id}</span>

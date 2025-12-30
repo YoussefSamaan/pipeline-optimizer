@@ -32,13 +32,13 @@ const initialNodes: Node[] = [
   {
     id: '1',
     type: NodeType.SOURCE,
-    position: { x: 100, y: 50 },
+    position: { x: 50, y: 150 },
     data: { commodity: 'Water', supply_cap: 1000, unit_cost: 0.1 }
   },
   {
     id: '2',
     type: NodeType.PROCESS,
-    position: { x: 100, y: 200 },
+    position: { x: 300, y: 150 },
     data: {
       run_cost: 10,
       inputs: [{ commodity: 'Water', qty: 10 }],
@@ -48,7 +48,7 @@ const initialNodes: Node[] = [
   {
     id: '3',
     type: NodeType.SINK,
-    position: { x: 100, y: 400 },
+    position: { x: 600, y: 150 },
     data: { commodity: 'Steam', demand_cap: 500, unit_value: 5 }
   }
 ];

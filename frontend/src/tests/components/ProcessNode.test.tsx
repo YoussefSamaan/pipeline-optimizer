@@ -86,9 +86,26 @@ describe('ProcessNode', () => {
             </ReactFlowProvider>
         );
         expect(screen.getByText('Cap: ∞')).toBeInTheDocument();
+        expect(screen.getByText('In: -')).toBeInTheDocument();
+        expect(screen.getByText('Out: -')).toBeInTheDocument();
 
         // Inputs hidden
         expect(screen.queryByLabelText('Run Cost')).not.toBeInTheDocument();
+    });
+
+    it('renders collapsed view taking fallback for undefined arrays', () => {
+        const data = {
+            run_cost: 10
+            // inputs/outputs undefined
+        };
+        render(
+            <ReactFlowProvider>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <ProcessNode {...createProps(data as any)} />
+            </ReactFlowProvider>
+        );
+        expect(screen.getByText('In: -')).toBeInTheDocument();
+        expect(screen.getByText('Out: -')).toBeInTheDocument();
     });
 
     it('renders expanded view when selected', () => {
