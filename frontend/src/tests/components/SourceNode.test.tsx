@@ -49,7 +49,7 @@ describe('SourceNode', () => {
     beforeEach(() => {
         mockSetNodes.mockClear();
     });
-    it('renders correctly', () => {
+    it('renders collapsed view by default', () => {
         const data = { commodity: 'Water', supply_cap: 100, unit_cost: 5 };
         render(
             <ReactFlowProvider>
@@ -58,18 +58,39 @@ describe('SourceNode', () => {
         );
 
         expect(screen.getByText('Source')).toBeInTheDocument();
+        // Summary text
+        expect(screen.getByText('Water')).toBeInTheDocument();
+        expect(screen.getByText('Cap: 100')).toBeInTheDocument();
+        expect(screen.getByText('$: 5')).toBeInTheDocument();
+
+        // Inputs should NOT be present
+        expect(screen.queryByLabelText('Commodity')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Cap')).not.toBeInTheDocument();
+    });
+
+    it('renders expanded view when selected', () => {
+        const data = { commodity: 'Water', supply_cap: 100, unit_cost: 5 };
+        const props = { ...createProps(data), selected: true };
+
+        render(
+            <ReactFlowProvider>
+                <SourceNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        // Inputs should be present
         expect(screen.getByLabelText('Commodity')).toHaveValue('Water');
         expect(screen.getByLabelText('Cap')).toHaveValue(100);
-
-        // Handling special character in label if needed, or loosely matching the input value
         expect(screen.getByLabelText('Cost ($)')).toHaveValue(5);
     });
 
-    it('handles interactions', () => {
+    it('handles interactions in expanded mode', () => {
         const data = { commodity: 'Water', supply_cap: 100, unit_cost: 5 };
+        const props = { ...createProps(data), selected: true }; // Must be selected to interact
+
         render(
             <ReactFlowProvider>
-                <SourceNode {...createProps(data)} />
+                <SourceNode {...props} />
             </ReactFlowProvider>
         );
 

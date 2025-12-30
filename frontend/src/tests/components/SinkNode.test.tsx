@@ -50,8 +50,8 @@ describe('SinkNode', () => {
         mockSetNodes.mockClear();
     });
 
-    it('renders correctly', () => {
-        const data = { commodity: 'Steam', demand_cap: 50, unit_value: 10 };
+    it('renders collapsed view by default', () => {
+        const data = { commodity: 'Water', demand_cap: 100, unit_value: 20 };
         render(
             <ReactFlowProvider>
                 <SinkNode {...createProps(data)} />
@@ -59,23 +59,41 @@ describe('SinkNode', () => {
         );
 
         expect(screen.getByText('Sink')).toBeInTheDocument();
-        expect(screen.getByLabelText('Commodity')).toHaveValue('Steam');
-        expect(screen.getByLabelText('Demand')).toHaveValue(50);
-        expect(screen.getByLabelText('Value ($)')).toHaveValue(10);
+        // Summary
+        expect(screen.getByText('Water')).toBeInTheDocument();
+        expect(screen.getByText('Dem: 100')).toBeInTheDocument();
+        expect(screen.getByText('$: 20')).toBeInTheDocument();
+        // Inputs absent
+        expect(screen.queryByLabelText('Demand')).not.toBeInTheDocument();
     });
 
-    it('handles interactions', () => {
-        const data = { commodity: 'Steam', demand_cap: 50, unit_value: 10 };
+    it('renders expanded view when selected', () => {
+        const data = { commodity: 'Water', demand_cap: 100, unit_value: 20 };
+        const props = { ...createProps(data), selected: true };
         render(
             <ReactFlowProvider>
-                <SinkNode {...createProps(data)} />
+                <SinkNode {...props} />
             </ReactFlowProvider>
         );
 
-        fireEvent.change(screen.getByLabelText('Commodity'), { target: { value: 'Water' } });
+        expect(screen.getByLabelText('Commodity')).toHaveValue('Water');
+        expect(screen.getByLabelText('Demand')).toHaveValue(100);
+        expect(screen.getByLabelText('Value ($)')).toHaveValue(20);
+    });
+
+    it('handles interactions in expanded mode', () => {
+        const data = { commodity: 'Water', demand_cap: 100, unit_value: 20 };
+        const props = { ...createProps(data), selected: true };
+        render(
+            <ReactFlowProvider>
+                <SinkNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        fireEvent.change(screen.getByLabelText('Commodity'), { target: { value: 'Ice' } });
         expect(mockSetNodes).toHaveBeenCalled();
 
-        fireEvent.change(screen.getByLabelText('Demand'), { target: { value: '100' } });
+        fireEvent.change(screen.getByLabelText('Demand'), { target: { value: '150' } });
         expect(mockSetNodes).toHaveBeenCalled();
 
         // Clear Demand to test fallback

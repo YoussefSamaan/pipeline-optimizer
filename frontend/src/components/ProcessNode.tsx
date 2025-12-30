@@ -4,7 +4,7 @@ import type { NodeProps } from 'reactflow';
 import { Plus, X } from 'lucide-react';
 import type { ProcessData } from '../domain/schema';
 
-export default function ProcessNode({ id, data }: NodeProps<ProcessData>) {
+export default function ProcessNode({ id, data, selected }: NodeProps<ProcessData>) {
     const { setNodes } = useReactFlow();
 
     const updateField = useCallback((field: keyof ProcessData, value: string | number | undefined) => {
@@ -59,7 +59,7 @@ export default function ProcessNode({ id, data }: NodeProps<ProcessData>) {
     }, [id, setNodes]);
 
     return (
-        <div className="p-2 border border-blue-400 rounded-md bg-white min-w-[250px] shadow-sm">
+        <div className={`p-2 border rounded-md bg-white min-w-[200px] shadow-sm transition-all ${selected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-blue-300'}`}>
             <Handle type="target" position={Position.Top} className="!bg-blue-500" />
 
             <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">
@@ -67,90 +67,109 @@ export default function ProcessNode({ id, data }: NodeProps<ProcessData>) {
                 <span className="text-[10px] text-gray-400">ID: {id}</span>
             </div>
 
-            {/* Scalar Fields */}
-            <div className="flex gap-2 mb-2">
-                <div className="flex flex-col">
-                    <label className="text-[10px] text-gray-500">Run Cost</label>
-                    <input
-                        type="number"
-                        aria-label="Run Cost"
-                        className="border border-gray-300 rounded px-1 py-0.5 w-20 text-xs outline-none focus:border-blue-400"
-                        value={data.run_cost}
-                        onChange={(e) => updateField('run_cost', parseFloat(e.target.value) || 0)}
-                    />
+            {/* Summary View */}
+            {!selected && (
+                <div className="flex flex-col gap-1 text-[10px] text-gray-600 font-medium text-center py-1">
+                    <div className="flex justify-center gap-2 text-gray-400">
+                        <span>Run $: {data.run_cost}</span>
+                        <span>Cap: {data.run_cap ?? '∞'}</span>
+                    </div>
+                    <div className="flex flex-col gap-0.5 text-[9px] text-gray-500 mt-1 text-left px-1">
+                        <div className="truncate">In: {(data.inputs || []).map(i => i.commodity).join(', ') || '-'}</div>
+                        <div className="truncate">Out: {(data.outputs || []).map(o => o.commodity).join(', ') || '-'}</div>
+                    </div>
                 </div>
-                <div className="flex flex-col">
-                    <label className="text-[10px] text-gray-500">Run Cap</label>
-                    <input
-                        type="number"
-                        placeholder="∞"
-                        aria-label="Run Cap"
-                        className="border border-gray-300 rounded px-1 py-0.5 w-20 text-xs outline-none focus:border-blue-400"
-                        value={data.run_cap ?? ''}
-                        onChange={(e) => updateField('run_cap', e.target.value === '' ? undefined : parseFloat(e.target.value))}
-                    />
-                </div>
-            </div>
+            )}
 
-            {/* Inputs List */}
-            <div className="mb-2">
-                <div className="flex justify-between items-center mb-1">
-                    <div className="text-[10px] font-bold text-gray-600">Inputs</div>
-                    <button onClick={() => addItem('inputs')} className="text-gray-400 hover:text-blue-500" aria-label="Add Input"><Plus size={12} /></button>
-                </div>
-                <div className="flex flex-col gap-1">
-                    {data.inputs.map((item, idx) => (
-                        <div key={idx} className="flex gap-1 items-center">
-                            <input
-                                className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300"
-                                value={item.commodity}
-                                aria-label={`Input Commodity ${idx}`}
-                                onChange={(e) => updateList('inputs', idx, 'commodity', e.target.value)}
-                            />
+            {/* Expanded Content */}
+            {selected && (
+                <>
+                    {/* Scalar Fields */}
+                    <div className="flex gap-2 mb-2">
+                        <div className="flex flex-col">
+                            <label className="text-[10px] text-gray-500">Run Cost</label>
                             <input
                                 type="number"
-                                className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300"
-                                value={item.qty}
-                                aria-label={`Input Qty ${idx}`}
-                                onChange={(e) => updateList('inputs', idx, 'qty', parseFloat(e.target.value))}
+                                aria-label="Run Cost"
+                                className="border border-gray-300 rounded px-1 py-0.5 w-20 text-xs outline-none focus:border-blue-400"
+                                value={data.run_cost}
+                                onChange={(e) => updateField('run_cost', parseFloat(e.target.value) || 0)}
                             />
-                            <button onClick={() => removeItem('inputs', idx)} className="text-gray-300 hover:text-red-400" aria-label={`Remove Input ${idx}`}>
-                                <X size={12} />
-                            </button>
                         </div>
-                    ))}
-                </div>
-            </div>
-
-            {/* Outputs List */}
-            <div>
-                <div className="flex justify-between items-center mb-1">
-                    <div className="text-[10px] font-bold text-gray-600">Outputs</div>
-                    <button onClick={() => addItem('outputs')} className="text-gray-400 hover:text-blue-500" aria-label="Add Output"><Plus size={12} /></button>
-                </div>
-                <div className="flex flex-col gap-1">
-                    {data.outputs.map((item, idx) => (
-                        <div key={idx} className="flex gap-1 items-center">
-                            <input
-                                className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300"
-                                value={item.commodity}
-                                aria-label={`Output Commodity ${idx}`}
-                                onChange={(e) => updateList('outputs', idx, 'commodity', e.target.value)}
-                            />
+                        <div className="flex flex-col">
+                            <label className="text-[10px] text-gray-500">Run Cap</label>
                             <input
                                 type="number"
-                                className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300"
-                                value={item.qty}
-                                aria-label={`Output Qty ${idx}`}
-                                onChange={(e) => updateList('outputs', idx, 'qty', parseFloat(e.target.value))}
+                                placeholder="∞"
+                                aria-label="Run Cap"
+                                className="border border-gray-300 rounded px-1 py-0.5 w-20 text-xs outline-none focus:border-blue-400"
+                                value={data.run_cap ?? ''}
+                                onChange={(e) => updateField('run_cap', e.target.value === '' ? undefined : parseFloat(e.target.value))}
                             />
-                            <button onClick={() => removeItem('outputs', idx)} className="text-gray-300 hover:text-red-400" aria-label={`Remove Output ${idx}`}>
-                                <X size={12} />
-                            </button>
                         </div>
-                    ))}
-                </div>
-            </div>
+                    </div>
+
+                    {/* Inputs List */}
+                    <div className="mb-2">
+                        <div className="flex justify-between items-center mb-1">
+                            <div className="text-[10px] font-bold text-gray-600">Inputs</div>
+                            <button onClick={() => addItem('inputs')} className="text-gray-400 hover:text-blue-500" aria-label="Add Input"><Plus size={12} /></button>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            {data.inputs.map((item, idx) => (
+                                <div key={idx} className="flex gap-1 items-center">
+                                    <input
+                                        className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300"
+                                        value={item.commodity}
+                                        aria-label={`Input Commodity ${idx}`}
+                                        onChange={(e) => updateList('inputs', idx, 'commodity', e.target.value)}
+                                    />
+                                    <input
+                                        type="number"
+                                        className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300"
+                                        value={item.qty}
+                                        aria-label={`Input Qty ${idx}`}
+                                        onChange={(e) => updateList('inputs', idx, 'qty', parseFloat(e.target.value))}
+                                    />
+                                    <button onClick={() => removeItem('inputs', idx)} className="text-gray-300 hover:text-red-400" aria-label={`Remove Input ${idx}`}>
+                                        <X size={12} />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Outputs List */}
+                    <div>
+                        <div className="flex justify-between items-center mb-1">
+                            <div className="text-[10px] font-bold text-gray-600">Outputs</div>
+                            <button onClick={() => addItem('outputs')} className="text-gray-400 hover:text-blue-500" aria-label="Add Output"><Plus size={12} /></button>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            {data.outputs.map((item, idx) => (
+                                <div key={idx} className="flex gap-1 items-center">
+                                    <input
+                                        className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300"
+                                        value={item.commodity}
+                                        aria-label={`Output Commodity ${idx}`}
+                                        onChange={(e) => updateList('outputs', idx, 'commodity', e.target.value)}
+                                    />
+                                    <input
+                                        type="number"
+                                        className="border border-gray-200 rounded px-1 py-0.5 w-12 text-[10px] outline-none focus:border-blue-300"
+                                        value={item.qty}
+                                        aria-label={`Output Qty ${idx}`}
+                                        onChange={(e) => updateList('outputs', idx, 'qty', parseFloat(e.target.value))}
+                                    />
+                                    <button onClick={() => removeItem('outputs', idx)} className="text-gray-300 hover:text-red-400" aria-label={`Remove Output ${idx}`}>
+                                        <X size={12} />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </>
+            )}
 
             <Handle type="source" position={Position.Bottom} className="!bg-blue-500" />
         </div>
