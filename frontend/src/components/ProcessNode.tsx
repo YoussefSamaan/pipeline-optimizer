@@ -87,7 +87,8 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
 
     const handleClick = (e: React.MouseEvent) => {
         const target = e.target as HTMLElement;
-        if (['INPUT', 'BUTTON', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+        // Check if click is on or inside an interactive element
+        if (target.closest('input') || target.closest('button') || target.closest('textarea') || target.closest('select')) {
             return;
         }
 
@@ -106,9 +107,9 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
             className={`p-2 border rounded-md bg-white min-w-[200px] shadow-sm transition-all ${selected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-blue-300'}`}>
             <Handle type="target" position={Position.Left} className="!bg-blue-500" />
 
-            <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">
-                <span>{data.name || 'Process'}</span>
-                <span className="text-[10px] text-gray-400">ID: {id}</span>
+            <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center gap-2">
+                <span className="truncate">{data.name || 'Process'}</span>
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">ID: {id}</span>
             </div>
 
             {/* Summary View */}
@@ -168,16 +169,16 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                     <div className="mb-2">
                         <div className="flex justify-between items-center mb-1">
                             <div className="text-[10px] font-bold text-gray-600">Inputs</div>
-                            <button onClick={() => addItem('inputs')} className="text-gray-400 hover:text-blue-500" aria-label="Add Input"><Plus size={12} /></button>
+                            {/* Inputs are managed by edges, no manual add button */}
                         </div>
                         <div className="flex flex-col gap-1">
                             {data.inputs.map((item, idx) => (
-                                <div key={idx} className="flex gap-1 items-center">
+                                <div key={idx} className="flex gap-2 items-center">
                                     <input
-                                        className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300"
+                                        className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300 bg-gray-50 text-gray-500"
                                         value={item.commodity}
+                                        readOnly
                                         aria-label={`Input Commodity ${idx}`}
-                                        onChange={(e) => updateList('inputs', idx, 'commodity', e.target.value)}
                                     />
                                     <input
                                         type="number"
@@ -186,9 +187,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                                         aria-label={`Input Qty ${idx}`}
                                         onChange={(e) => updateList('inputs', idx, 'qty', parseFloat(e.target.value))}
                                     />
-                                    <button onClick={() => removeItem('inputs', idx)} className="text-gray-300 hover:text-red-400" aria-label={`Remove Input ${idx}`}>
-                                        <X size={12} />
-                                    </button>
+                                    {/* No remove button for inputs, remove edge instead */}
                                 </div>
                             ))}
                         </div>
@@ -202,7 +201,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                         </div>
                         <div className="flex flex-col gap-1">
                             {data.outputs.map((item, idx) => (
-                                <div key={idx} className="flex gap-1 items-center">
+                                <div key={idx} className="flex gap-2 items-center">
                                     <input
                                         className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300"
                                         value={item.commodity}

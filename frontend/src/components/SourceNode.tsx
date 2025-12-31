@@ -49,7 +49,8 @@ export default function SourceNode({ id, data, selected }: NodeProps<SourceData>
 
     const handleClick = (e: React.MouseEvent) => {
         const target = e.target as HTMLElement;
-        if (['INPUT', 'BUTTON', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+        // Check if click is on or inside an interactive element
+        if (target.closest('input') || target.closest('button') || target.closest('textarea') || target.closest('select')) {
             return;
         }
 
@@ -67,9 +68,9 @@ export default function SourceNode({ id, data, selected }: NodeProps<SourceData>
             onClick={handleClick}
             onPointerDown={handlePointerDown}
             className={`p-2 border rounded-md bg-white min-w-[150px] shadow-sm transition-all ${selected ? 'border-green-500 ring-2 ring-green-100' : 'border-green-300'}`}>
-            <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">
-                <span>{data.name || 'Source'}</span>
-                <span className="text-[10px] text-gray-400">ID: {id}</span>
+            <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center gap-2">
+                <span className="truncate">{data.name || 'Source'}</span>
+                <span className="text-[10px] text-gray-400 whitespace-nowrap">ID: {id}</span>
             </div>
 
             {/* Summary View */}

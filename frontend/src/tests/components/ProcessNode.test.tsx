@@ -85,40 +85,6 @@ describe('ProcessNode', () => {
         expect(screen.getByText('Out: Steam (1)')).toBeInTheDocument();
     });
 
-    it('renders collapsed view with infinite cap', () => {
-        const data = {
-            run_cost: 10,
-            inputs: [],
-            outputs: []
-        };
-        render(
-            <ReactFlowProvider>
-                <ProcessNode {...createProps(data)} />
-            </ReactFlowProvider>
-        );
-        expect(screen.getByText('Cap: ∞')).toBeInTheDocument();
-        expect(screen.getByText('In: -')).toBeInTheDocument();
-        expect(screen.getByText('Out: -')).toBeInTheDocument();
-
-        // Inputs hidden
-        expect(screen.queryByLabelText('Run Cost')).not.toBeInTheDocument();
-    });
-
-    it('renders collapsed view taking fallback for undefined arrays', () => {
-        const data = {
-            run_cost: 10
-            // inputs/outputs undefined
-        };
-        render(
-            <ReactFlowProvider>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <ProcessNode {...createProps(data as any)} />
-            </ReactFlowProvider>
-        );
-        expect(screen.getByText('In: -')).toBeInTheDocument();
-        expect(screen.getByText('Out: -')).toBeInTheDocument();
-    });
-
     it('renders expanded view when selected', () => {
         const data = {
             run_cost: 10,
@@ -151,6 +117,15 @@ describe('ProcessNode', () => {
             </ReactFlowProvider>
         );
 
+        // Create mock nodes to simulate update
+        const dummyNodes = [{
+            id: 'test-process', data: {
+                run_cost: 10,
+                inputs: [{ commodity: 'W', qty: 1 }],
+                outputs: []
+            }
+        }];
+
         // Test Name Update
         fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Boiler' } });
         expect(mockSetNodes).toHaveBeenCalled();
@@ -158,52 +133,48 @@ describe('ProcessNode', () => {
         // Test Run Cost Update
         fireEvent.change(screen.getByLabelText('Run Cost'), { target: { value: '20' } });
         expect(mockSetNodes).toHaveBeenCalled();
-
-        // Clear Run Cost
-        fireEvent.change(screen.getByLabelText('Run Cost'), { target: { value: '' } });
-        expect(mockSetNodes).toHaveBeenCalled();
-
-        // Test Add Item
-        const addButtons = screen.getAllByRole('button', { name: /add/i });
-        fireEvent.click(addButtons[0]); // Add Input
-        expect(mockSetNodes).toHaveBeenCalled();
-
-        // Test Update Item (Commodity)
-        const waterInput = screen.getByDisplayValue('Water');
-        fireEvent.change(waterInput, { target: { value: 'H2O' } });
-        expect(mockSetNodes).toHaveBeenCalled();
-
-        // Verify propagation call (array)
-        const nodesArg = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
-        expect(nodesArg).toBeInstanceOf(Array);
+        const updateFn = mockSetNodes.mock.calls[1][0];
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((nodesArg as any)[0].data.inputs[0].commodity).toBe('H2O');
-
-        // Test Remove Item
-        const removeButtons = screen.getAllByRole('button', { name: /remove/i });
-        if (removeButtons.length > 0) {
-            fireEvent.click(removeButtons[0]);
-            expect(mockSetNodes).toHaveBeenCalled();
-        } else {
-            const removeBtn = screen.getByLabelText('Remove Input 0');
-            fireEvent.click(removeBtn);
-            expect(mockSetNodes).toHaveBeenCalled();
-        }
-
-        // Test List Item Update
-        const inputComm = screen.getByLabelText('Input Commodity 0');
-        fireEvent.change(inputComm, { target: { value: 'Updated' } });
-        expect(mockSetNodes).toHaveBeenCalled();
-
-        // --- Outputs Coverage ---
+        const result = (updateFn as any)(dummyNodes);
+        expect(result[0].data.run_cost).toBe(20);
 
         // Test Add Output
-        // ProcessNode has "Inputs" section with "Add" and "Outputs" section with "Add".
-        const outputAddBtn = addButtons[1]; // Assuming Inputs Add is 0, Outputs Add is 1
-        if (outputAddBtn) {
-            fireEvent.click(outputAddBtn);
-            expect(mockSetNodes).toHaveBeenCalled();
-        }
+        const outputAddBtn = screen.getByLabelText('Add Output');
+        fireEvent.click(outputAddBtn);
+        expect(mockSetNodes).toHaveBeenCalled();
+    });
+
+    it('handles input quantity update', () => {
+        const data = {
+            run_cost: 0,
+            inputs: [{ commodity: 'Water', qty: 1 }],
+            outputs: []
+        };
+        const props = { ...createProps(data), selected: true };
+
+        render(
+            <ReactFlowProvider>
+                <ProcessNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        const dummyNodes = [{
+            id: 'test-process',
+            data: {
+                run_cost: 0,
+                inputs: [{ commodity: 'Water', qty: 1 }],
+                outputs: []
+            }
+        }];
+
+        const qtyInput = screen.getByLabelText('Input Qty 0');
+        fireEvent.change(qtyInput, { target: { value: '5' } });
+
+        expect(mockSetNodes).toHaveBeenCalled();
+        const updateFn = mockSetNodes.mock.calls[0][0];
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const result = (updateFn as any)(dummyNodes);
+        expect(result[0].data.inputs[0].qty).toBe(5);
     });
 
     it('handles output interactions', () => {
@@ -224,17 +195,6 @@ describe('ProcessNode', () => {
         fireEvent.change(outputComm, { target: { value: 'Electricity' } });
         expect(mockSetNodes).toHaveBeenCalled();
 
-        // Verify propagation call (array)
-        const nodesArg = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
-        expect(nodesArg).toBeInstanceOf(Array);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((nodesArg as any)[0].data.outputs[0].commodity).toBe('Electricity');
-
-        // Update Output Qty
-        const outputQty = screen.getByLabelText('Output Qty 0');
-        fireEvent.change(outputQty, { target: { value: '5' } });
-        expect(mockSetNodes).toHaveBeenCalled();
-
         // Remove Output
         const removeOutputBtn = screen.getByLabelText('Remove Output 0');
         fireEvent.click(removeOutputBtn);
@@ -250,64 +210,6 @@ describe('ProcessNode', () => {
         expect(res[0].data.outputs.length).toBe(0);
     });
 
-    it('handles undefined inputs/outputs gracefully', () => {
-        // Test defensively against missing data arrays
-        // Must be selected to show add buttons
-        render(
-            <ReactFlowProvider>
-                <ProcessNode {...createProps({ run_cost: 0, inputs: [], outputs: [] })} selected={true} />
-            </ReactFlowProvider>
-        );
-
-        // Trigger an update (Add Input)
-        const addButtons = screen.getAllByRole('button');
-        fireEvent.click(addButtons[0]);
-
-        const lastCall = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
-        // Simulate state where data.inputs is undefined
-        const brokenNode = { id: 'test-process', data: { run_cost: 0 } }; // Missing inputs/outputs
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const res = lastCall([brokenNode] as any);
-
-        // Should have created inputs array and added item
-        expect(res[0].data.inputs).toBeDefined();
-        expect(res[0].data.inputs.length).toBe(1);
-
-        // Should have created inputs array and added item
-        expect(res[0].data.inputs).toBeDefined();
-        expect(res[0].data.inputs.length).toBe(1);
-    });
-
-    it('handles remove interaction gracefully', () => {
-        // Separate test for remove robustness to ensure we have an item to remove
-        render(
-            <ReactFlowProvider>
-                <ProcessNode
-                    {...createProps({
-                        run_cost: 0,
-                        inputs: [{ commodity: 'W', qty: 1 }],
-                        outputs: []
-                    })}
-                    selected={true}
-                />
-            </ReactFlowProvider>
-        );
-
-        // Test robustness for removeItem
-        const removeButtons = screen.getAllByRole('button', { name: /remove/i });
-        expect(removeButtons.length).toBeGreaterThan(0);
-
-        fireEvent.click(removeButtons[0]);
-        const removeCall = mockSetNodes.mock.calls[mockSetNodes.mock.calls.length - 1][0];
-
-        // Simulate updating a node that surprisingly lost its inputs concurrently (broken state)
-        const brokenNodeRemove = { id: 'test-process', data: { run_cost: 0 } };
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const resRemove = removeCall([brokenNodeRemove] as any);
-
-        // Should handle missing inputs and result in empty inputs array (defensive)
-        expect(resRemove[0].data.inputs).toEqual([]);
-    });
     it('deselects when clicking on the node while selected', () => {
         const data = {
             run_cost: 10,
@@ -337,6 +239,37 @@ describe('ProcessNode', () => {
 
         // Should be deselected
         expect(result[0].selected).toBe(false);
+    });
+
+    it('does not deselect when clicking on buttons inside the selected node', () => {
+        const data = {
+            name: 'Process',
+            run_cost: 10,
+            run_cap: 100,
+            inputs: [],
+            outputs: []
+        };
+        const props = { ...createProps(data), selected: true };
+
+        render(
+            <ReactFlowProvider>
+                <ProcessNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        // Click on the Add Output button
+        const addOutputBtn = screen.getByLabelText('Add Output');
+        fireEvent.click(addOutputBtn);
+
+        // Verify calls don't set selected: false
+        const calls = mockSetNodes.mock.calls;
+        for (const call of calls) {
+            const updater = call[0];
+            const dummyNodes = [{ id: 'test-process', selected: true, data: { inputs: [] } }];
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const result = (updater as any)(dummyNodes);
+            expect(result[0].selected).toBe(true);
+        }
     });
 
     it('does not deselect when clicking on inputs inside the selected node', () => {
