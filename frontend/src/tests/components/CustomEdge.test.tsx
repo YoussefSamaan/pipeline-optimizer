@@ -106,6 +106,27 @@ describe('CustomEdge', () => {
         expect(updatedEdges[1]).toBe(dummyEdges[1]);
     });
 
+    it('toggles edit mode off when clicking again', () => {
+        render(
+            <ReactFlowProvider>
+                <CustomEdge {...props} />
+            </ReactFlowProvider>
+        );
+
+        const label = screen.getByText('Water');
+        const container = label.closest('div')!;
+
+        // First click: Enter edit mode
+        fireEvent.click(container);
+        expect(screen.getByDisplayValue('100')).toBeInTheDocument();
+
+        // Second click: Exit edit mode
+        fireEvent.click(container);
+        // inputs should be gone
+        expect(screen.queryByDisplayValue('100')).not.toBeInTheDocument();
+        expect(screen.getByText('Cap: 100')).toBeInTheDocument();
+    });
+
     it('exits edit mode when clicking outside', () => {
         render(
             <ReactFlowProvider>
@@ -139,25 +160,6 @@ describe('CustomEdge', () => {
             </ReactFlowProvider>
         );
 
-        // View mode: should just show empty or minimal content?
-        // Code: {data?.commodity && ...} -> if undefined, not shown.
-        // We need to trigger edit mode to see inputs.
-        // But how to click if no text?
-        // The div is rendered regardless.
-        // We can find by "Edge" text if commodity is undefined? 
-        // Wait view mode logic:
-        /*
-          {data?.commodity && <div className="font-bold px-1">{data.commodity}</div>}
-          {data?.cap !== undefined && <div className="text-gray-600">Cap: {data.cap}</div>}
-          {data?.unit_cost !== undefined && <div className="text-gray-600">Cost: ${data.unit_cost}</div>}
-        */
-        // If all undefined, div is empty? 
-        // We should probably check if it renders emptiness or just style.
-        // But to click it, we can find by class or testid? 
-        // Let's add testid to container in source if needed, or query by generic locator.
-
-        // Actually, let's just make it editable by simulating click via container ref? 
-        // Or finding the div.
         const edges = document.getElementsByClassName('nodrag nopan');
         expect(edges[0]).toBeInTheDocument();
         fireEvent.click(edges[0]);
@@ -285,6 +287,30 @@ describe('CustomEdge', () => {
 
         // Assertions (just ensure no crash and elements present)
         expect(screen.getByText('Water')).toBeInTheDocument();
+    });
+
+    it('does not toggle when clicking on ignored elements (INPUT, SELECT, TEXTAREA)', () => {
+        render(
+            <ReactFlowProvider>
+                <CustomEdge {...props} />
+            </ReactFlowProvider>
+        );
+
+        const container = screen.getByText('Water').closest('div')!;
+
+        // 1. Enter edit mode first
+        fireEvent.click(container);
+        expect(screen.getByDisplayValue('100')).toBeInTheDocument();
+
+        // 2. Click on an INPUT (the Cap input)
+        const input = screen.getByDisplayValue('100');
+        fireEvent.click(input);
+
+        // Should still be in edit mode (input present)
+        expect(screen.getByDisplayValue('100')).toBeInTheDocument();
+
+        // Ensure it didn't toggle off
+        expect(screen.queryByText('Cap: 100')).not.toBeInTheDocument();
     });
 
     it('renders single edge using standard bezier', () => {

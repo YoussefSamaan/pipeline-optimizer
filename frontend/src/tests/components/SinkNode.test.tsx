@@ -131,4 +131,44 @@ describe('SinkNode', () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         expect((nodesArg as any)[0].data.commodity).toBe('H2O');
     });
+    it('deselects when clicking on the node while selected', () => {
+        const data = { commodity: 'Water', demand_cap: 100, unit_value: 20 };
+        const props = { ...createProps(data), selected: true };
+
+        render(
+            <ReactFlowProvider>
+                <SinkNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        // Click the node (which is already selected)
+        const nodeDiv = screen.getByText('Sink').closest('div')!.parentElement!;
+        fireEvent.pointerDown(nodeDiv);
+        fireEvent.click(nodeDiv);
+
+        expect(mockSetNodes).toHaveBeenCalled();
+        const updateFn = mockSetNodes.mock.calls[0][0];
+        const dummyNodes = [{ id: 'test-sink', selected: true }];
+
+        // Execute updater
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const result = (updateFn as any)(dummyNodes);
+
+        // Should be deselected
+        expect(result[0].selected).toBe(false);
+    });
+
+    it('does not deselect when clicking on inputs inside the selected node', () => {
+        const data = { commodity: 'Water', demand_cap: 100, unit_value: 20 };
+        const props = { ...createProps(data), selected: true };
+        render(
+            <ReactFlowProvider>
+                <SinkNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        const nameInput = screen.getByLabelText('Name');
+        fireEvent.click(nameInput);
+        expect(mockSetNodes).not.toHaveBeenCalled();
+    });
 });

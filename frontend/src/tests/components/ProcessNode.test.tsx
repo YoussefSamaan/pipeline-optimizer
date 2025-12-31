@@ -308,4 +308,52 @@ describe('ProcessNode', () => {
         // Should handle missing inputs and result in empty inputs array (defensive)
         expect(resRemove[0].data.inputs).toEqual([]);
     });
+    it('deselects when clicking on the node while selected', () => {
+        const data = {
+            run_cost: 10,
+            inputs: [{ commodity: 'Water', qty: 1 }],
+            outputs: [{ commodity: 'Steam', qty: 1 }]
+        };
+        const props = { ...createProps(data), selected: true };
+
+        render(
+            <ReactFlowProvider>
+                <ProcessNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        // Click the node (which is already selected)
+        const nodeDiv = screen.getByText('Process').closest('div')!.parentElement!;
+        fireEvent.pointerDown(nodeDiv);
+        fireEvent.click(nodeDiv);
+
+        expect(mockSetNodes).toHaveBeenCalled();
+        const updateFn = mockSetNodes.mock.calls[0][0];
+        const dummyNodes = [{ id: 'test-process', selected: true }];
+
+        // Execute updater
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const result = (updateFn as any)(dummyNodes);
+
+        // Should be deselected
+        expect(result[0].selected).toBe(false);
+    });
+
+    it('does not deselect when clicking on inputs inside the selected node', () => {
+        const data = {
+            run_cost: 10,
+            inputs: [{ commodity: 'Water', qty: 1 }],
+            outputs: [{ commodity: 'Steam', qty: 1 }]
+        };
+        const props = { ...createProps(data), selected: true };
+        render(
+            <ReactFlowProvider>
+                <ProcessNode {...props} />
+            </ReactFlowProvider>
+        );
+
+        const nameInput = screen.getByLabelText('Name');
+        fireEvent.click(nameInput);
+        expect(mockSetNodes).not.toHaveBeenCalled();
+    });
 });

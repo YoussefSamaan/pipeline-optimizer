@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { Handle, Position, useReactFlow } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { Plus, X } from 'lucide-react';
@@ -78,8 +78,32 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
         );
     }, [id, setNodes]);
 
+    // Track selection state at the start of interaction
+    const wasSelectedRef = useRef(false);
+
+    const handlePointerDown = () => {
+        wasSelectedRef.current = selected;
+    };
+
+    const handleClick = (e: React.MouseEvent) => {
+        const target = e.target as HTMLElement;
+        if (['INPUT', 'BUTTON', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+            return;
+        }
+
+        if (wasSelectedRef.current) {
+            e.stopPropagation();
+            setNodes((nodes) =>
+                nodes.map((n) => (n.id === id ? { ...n, selected: false } : n))
+            );
+        }
+    };
+
     return (
-        <div className={`p-2 border rounded-md bg-white min-w-[200px] shadow-sm transition-all ${selected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-blue-300'}`}>
+        <div
+            onClick={handleClick}
+            onPointerDown={handlePointerDown}
+            className={`p-2 border rounded-md bg-white min-w-[200px] shadow-sm transition-all ${selected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-blue-300'}`}>
             <Handle type="target" position={Position.Left} className="!bg-blue-500" />
 
             <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">

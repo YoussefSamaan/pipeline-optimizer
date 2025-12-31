@@ -38,18 +38,6 @@ export default function CustomEdge({
     const index = parallelEdges.findIndex(e => e.id === id);
     const total = parallelEdges.length;
 
-    // Calculate curvature based on index
-    // If total > 1, offset from center. Center logic depends on existing getBezierPath?
-    // ReactFlow's BaseEdge uses path. We can construct a custom bezier path.
-    // Or we can simple adjust getBezierPath params if supported? No, getBezierPath is standard.
-    // We need to implement custom path string generation or logic.
-    // Common approach: Use curved path with offset control points.
-
-    // Simple approach: Shift source/target Y visually? No, wires should curve.
-    // Let's use getBezierPath parameters but we can't easily change control points via it directly unless we pass custom ones.
-    // Actually getBezierPath returns [path, labelX, labelY, offsetX, offsetY] .. check docs or valid usage.
-    // It returns [pathString, labelX, labelY].
-
     let path = '';
     let lx = 0;
     let ly = 0;
@@ -97,8 +85,12 @@ export default function CustomEdge({
     const [edgePath, labelX, labelY] = [path, lx, ly];
 
     const onEdgeClick = (evt: React.MouseEvent) => {
-        evt.stopPropagation();
-        setIsEditing(true);
+        // Do not stop propagation so React Flow handles selection clearing
+        const target = evt.target as HTMLElement;
+        if (['INPUT', 'SELECT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+            return;
+        }
+        setIsEditing((prev) => !prev);
     };
 
     const handleClickOutside = useCallback((event: MouseEvent) => {
@@ -144,7 +136,7 @@ export default function CustomEdge({
                         ? 'p-3 border-blue-500 shadow-lg min-w-[150px]'
                         : 'p-1 border-gray-300 hover:border-blue-400 cursor-pointer text-center'
                         }`}
-                    onClick={!isEditing ? onEdgeClick : undefined}
+                    onClick={onEdgeClick}
                 >
                     {isEditing ? (
                         <div className="flex flex-col gap-2">
@@ -156,7 +148,7 @@ export default function CustomEdge({
                                 <input
                                     type="number"
                                     placeholder="∞"
-                                    className="border border-gray-300 rounded px-1 py-1 w-full text-xs outline-none focus:border-blue-500"
+                                    className="border border-gray-300 rounded px-1 py-1 w-full text-xs outline-none focus:border-blue-500 no-spinner"
                                     value={data?.cap ?? ''}
                                     onChange={(e) => {
                                         const val = e.target.value;
@@ -169,7 +161,7 @@ export default function CustomEdge({
                                 <input
                                     type="number"
                                     placeholder="0"
-                                    className="border border-gray-300 rounded px-1 py-1 w-full text-xs outline-none focus:border-blue-500"
+                                    className="border border-gray-300 rounded px-1 py-1 w-full text-xs outline-none focus:border-blue-500 no-spinner"
                                     value={data?.unit_cost ?? ''}
                                     onChange={(e) => {
                                         const val = e.target.value;

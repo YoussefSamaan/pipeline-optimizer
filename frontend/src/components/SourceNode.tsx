@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { Handle, Position, useReactFlow } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import type { SourceData } from '../domain/schema';
@@ -39,8 +39,34 @@ export default function SourceNode({ id, data, selected }: NodeProps<SourceData>
         }
     }, [id, data.commodity, setNodes, setEdges, getNodes, getEdges]);
 
+    // Track selection state at the start of interaction to distinguish between
+    // "was already selected" (should toggle off) and "just selected by RF" (should stay on)
+    const wasSelectedRef = useRef(false);
+
+    const handlePointerDown = () => {
+        wasSelectedRef.current = selected;
+    };
+
+    const handleClick = (e: React.MouseEvent) => {
+        const target = e.target as HTMLElement;
+        if (['INPUT', 'BUTTON', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
+            return;
+        }
+
+        // Only toggle off if it was ALREADY selected before this click interaction
+        if (wasSelectedRef.current) {
+            e.stopPropagation();
+            setNodes((nodes) =>
+                nodes.map((n) => (n.id === id ? { ...n, selected: false } : n))
+            );
+        }
+    };
+
     return (
-        <div className={`p-2 border rounded-md bg-white min-w-[150px] shadow-sm transition-all ${selected ? 'border-green-500 ring-2 ring-green-100' : 'border-green-300'}`}>
+        <div
+            onClick={handleClick}
+            onPointerDown={handlePointerDown}
+            className={`p-2 border rounded-md bg-white min-w-[150px] shadow-sm transition-all ${selected ? 'border-green-500 ring-2 ring-green-100' : 'border-green-300'}`}>
             <div className="border-b border-gray-100 mb-2 pb-1 font-bold text-gray-700 flex justify-between items-center">
                 <span>{data.name || 'Source'}</span>
                 <span className="text-[10px] text-gray-400">ID: {id}</span>
