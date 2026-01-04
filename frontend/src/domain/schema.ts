@@ -38,6 +38,7 @@ export interface SinkData {
     commodity: string;
     demand_cap: number; // float ge=0
     unit_value: number; // default 0.0
+    delivered_qty?: number; // Result: quantity delivered
 }
 
 export interface ProcessIO {
@@ -51,6 +52,7 @@ export interface ProcessData {
     outputs: ProcessIO[];
     run_cap?: number; // float ge=0, optional
     run_cost: number; // default 0.0
+    run_qty?: number; // Result: quantity run
 }
 
 export interface NodeSpec {
@@ -72,6 +74,7 @@ export interface EdgeSpec {
     commodity: string;
     cap?: number; // float ge=0, optional
     unit_cost: number; // default 0.0
+    flow?: number; // Result: flow quantity
 }
 
 export interface SolveObjective {

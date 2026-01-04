@@ -85,7 +85,6 @@ export default function CustomEdge({
     const [edgePath, labelX, labelY] = [path, lx, ly];
 
     const onEdgeClick = (evt: React.MouseEvent) => {
-        // Do not stop propagation so React Flow handles selection clearing
         const target = evt.target as HTMLElement;
         if (['INPUT', 'SELECT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) {
             return;
@@ -175,6 +174,11 @@ export default function CustomEdge({
                         // View Mode
                         <>
                             {data?.commodity && <div className="font-bold px-1">{data.commodity}</div>}
+                            {data?.flow !== undefined && (
+                                <div className="text-blue-600 font-bold border-b border-gray-100 mb-1 pb-1">
+                                    Flow: {data.flow}
+                                </div>
+                            )}
                             {data?.cap !== undefined && <div className="text-gray-600">Cap: {data.cap}</div>}
                             {data?.unit_cost !== undefined && <div className="text-gray-600">Cost: ${data.unit_cost}</div>}
                         </>

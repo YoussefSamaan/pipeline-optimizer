@@ -64,7 +64,7 @@ describe('SinkNode', () => {
         expect(screen.getByText('Sink')).toBeInTheDocument();
         // Summary
         expect(screen.getByText('Water')).toBeInTheDocument();
-        expect(screen.getByText('Dem: 100')).toBeInTheDocument();
+        expect(screen.getByText('Del: 0 / 100')).toBeInTheDocument();
         expect(screen.getByText('$: 20')).toBeInTheDocument();
         // Inputs absent
         expect(screen.queryByLabelText('Demand')).not.toBeInTheDocument();

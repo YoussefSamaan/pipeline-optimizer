@@ -2,6 +2,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import OutputSelectionModal from '@/components/OutputSelectionModal';
 
+// Ensure we test the real component, not a mock from another test file if leaked
+vi.unmock('@/components/OutputSelectionModal');
+
 describe('OutputSelectionModal', () => {
     it('does not render when closed', () => {
         render(

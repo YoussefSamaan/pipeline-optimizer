@@ -78,7 +78,7 @@ describe('ProcessNode', () => {
 
         expect(screen.getByText('Process')).toBeInTheDocument();
         expect(screen.getByText('Run $: 10')).toBeInTheDocument();
-        expect(screen.getByText('Cap: 100')).toBeInTheDocument();
+        expect(screen.getByText('Run: 0 / 100')).toBeInTheDocument();
 
         // Should list actual commodities with quantities
         expect(screen.getByText('In: Water (1)')).toBeInTheDocument();

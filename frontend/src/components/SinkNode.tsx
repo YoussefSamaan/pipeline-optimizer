@@ -77,7 +77,9 @@ export default function SinkNode({ id, data, selected }: NodeProps<SinkData>) {
                 <div className="flex flex-col gap-1 text-[10px] text-gray-600 font-medium text-center py-1">
                     <div>{data.commodity || 'Empty'}</div>
                     <div className="flex justify-center gap-2 text-gray-400">
-                        <span>Dem: {data.demand_cap}</span>
+                        <span className={data.delivered_qty !== undefined ? "text-blue-600 font-bold" : ""}>
+                            Del: {data.delivered_qty !== undefined ? data.delivered_qty : 0} / {data.demand_cap}
+                        </span>
                         <span>$: {data.unit_value}</span>
                     </div>
                 </div>

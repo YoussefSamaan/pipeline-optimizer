@@ -26,7 +26,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
             const oldCommodity = list[index].commodity;
             const newCommodity = value;
 
-            const direction = type === 'inputs' ? 'upstream' : 'downstream';
+            const direction = 'downstream';
 
             const { nodes, edges } = propagateCommodityRename(
                 getNodes(),
@@ -117,7 +117,9 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                 <div className="flex flex-col gap-1 text-[10px] text-gray-600 font-medium text-center py-1">
                     <div className="flex justify-center gap-2 text-gray-400">
                         <span>Run $: {data.run_cost}</span>
-                        <span>Cap: {data.run_cap ?? '∞'}</span>
+                        <span className={data.run_qty !== undefined ? "text-blue-600 font-bold" : ""}>
+                            Run: {data.run_qty !== undefined ? data.run_qty : 0} / {data.run_cap ?? '∞'}
+                        </span>
                     </div>
                     <div className="flex flex-col gap-0.5 text-[9px] text-gray-500 mt-1 text-left px-1">
                         <div className="truncate">In: {(data.inputs || []).map(i => `${i.commodity} (${i.qty})`).join(', ') || '-'}</div>
@@ -172,7 +174,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                             {/* Inputs are managed by edges, no manual add button */}
                         </div>
                         <div className="flex flex-col gap-1">
-                            {data.inputs.map((item, idx) => (
+                            {(data.inputs || []).map((item, idx) => (
                                 <div key={idx} className="flex gap-2 items-center">
                                     <input
                                         className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300 bg-gray-50 text-gray-500"
@@ -200,7 +202,7 @@ export default function ProcessNode({ id, data, selected }: NodeProps<ProcessDat
                             <button onClick={() => addItem('outputs')} className="text-gray-400 hover:text-blue-500" aria-label="Add Output"><Plus size={12} /></button>
                         </div>
                         <div className="flex flex-col gap-1">
-                            {data.outputs.map((item, idx) => (
+                            {(data.outputs || []).map((item, idx) => (
                                 <div key={idx} className="flex gap-2 items-center">
                                     <input
                                         className="border border-gray-200 rounded px-1 py-0.5 w-full text-[10px] outline-none focus:border-blue-300"

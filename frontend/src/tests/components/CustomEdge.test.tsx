@@ -57,6 +57,21 @@ describe('CustomEdge', () => {
         mockSetEdges.mockClear();
     });
 
+    it('renders flow value when present', () => {
+        const propsWithFlow = {
+            ...props,
+            data: { ...data, flow: 123 }
+        };
+
+        render(
+            <ReactFlowProvider>
+                <CustomEdge {...propsWithFlow} />
+            </ReactFlowProvider>
+        );
+
+        expect(screen.getByText('Flow: 123')).toBeInTheDocument();
+    });
+
     it('renders edge data correctly in view mode', () => {
         render(
             <ReactFlowProvider>
