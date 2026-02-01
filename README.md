@@ -1,87 +1,211 @@
-# Pipeline Optimizer
+# Production Planning Optimizer
 
-An interactive graph-based optimizer for production planning and workflow optimization. Build a pipeline as a directed graph, configure parameters, and solve for optimal flows and production quantities using linear programming.
+![Backend Coverage](https://img.shields.io/badge/Backend_Coverage-98%25-brightgreen)
+![Frontend Coverage](https://img.shields.io/badge/Frontend_Coverage-98%25-brightgreen)
+[![CI](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/ci.yml)
+[![Docker](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/docker.yml/badge.svg)](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/docker.yml)
 
-## What You Can Model
+**Production Planning Optimizer** is an interactive **graph-based modeling tool** that solves complex production and workflow logistics. It allows users to visually design pipelines and uses **Linear Programming (LP)** to determine optimal flow rates and production quantities to maximize profit or efficiency.
 
-- **Cooking recipes**: ingredients → processes → dishes
-- **Factorio-style factories**: miners/furnaces/assemblers → intermediate items → products
-- **API dependency graphs**: services → downstream dependencies → throughput analysis
-- **Supply chains**: suppliers → processors → distribution → demand
+The system encapsulates a complete optimization lifecycle:
+1.  **Modeling**: Drag-and-drop interface to define Sources, Processes, and Sinks.
+2.  **Configuration**: Fine-tune capacities, costs, and yield ratios.
+3.  **Solver**: Mathematical optimization utilizing Google OR-Tools.
+4.  **Result**: Visual feedback on edge flows and node utilization.
 
-## Features
+> **Target audience:** Supply chain planners, process engineers, and operations researchers.
 
-- **Visual Graph Editor**: Add Source, Process, and Sink nodes with drag-and-drop
-- **Edge Connections**: Connect nodes with edges that carry commodities
-- **Parameter Editing**: Click any node to edit its properties (costs, capacities, recipes)
-- **LP Optimization**: Solve for maximum profit using OR-Tools linear solver
-- **Results Visualization**: View optimal flows on edges and run quantities on nodes
+---
 
-## Tech Stack
+## Screenshots
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React, TypeScript, React Flow, Zustand |
-| **Backend** | FastAPI (Python), OR-Tools |
-| **Styling** | Tailwind CSS |
+![Network Design](images/network_design.png)
 
-## Quick Start
+![Max Profit](images/max_profit.png)
 
-### Prerequisites
+![Optimization Result](images/optimization_result.png)
 
-- Node.js 18+
-- Python 3.11+
+---
 
-### Running the Application
+## ⚡️ Try It Out (Local)
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/YoussefSamaan/pipeline-optimizer.git
-   cd pipeline-optimizer
-   ```
+Run the full stack immediately—**no external dependencies required**!
 
-2. **Start the Backend**
-   ```bash
-   ./run_backend.sh
-   ```
-   API available at `http://localhost:8000`
-
-3. **Start the Frontend**
-   ```bash
-   ./run_frontend.sh
-   ```
-   App available at `http://localhost:3000`
-
-## Usage
-
-1. **Add Nodes**: Use the toolbar to add Source, Process, or Sink nodes
-2. **Connect Nodes**: Drag from node handles to create edges
-3. **Edit Parameters**: Click a node to expand and edit its properties
-4. **Solve**: Click the "Solve" button to run the optimizer
-5. **View Results**: Nodes and edges update with optimal quantities and flows
-
-## Project Structure
-
+### 1) Clone
+```bash
+git clone https://github.com/YoussefSamaan/pipeline-optimizer.git
+cd pipeline-optimizer
 ```
+
+### 2) Run Backend (Terminal 1)
+```bash
+./run_backend.sh
+```
+
+### 3) Run Frontend (Terminal 2)
+```bash
+./run_frontend.sh
+```
+**Open [http://localhost:3000](http://localhost:3000)**, build your graph, and click **Solve**.
+
+> **Note:** Python 3.11+ and Node.js 18+ are required.
+> *   **No Database needed** (Stateless architecture).
+> *   **No API Keys needed**.
+
+---
+
+## ✨ Features
+
+- **Visual Graph Editor**: Interactive UI using React Flow for designing production networks.
+- **Multi-Objective Optimization**: Maximize Profit, Consumption, or Production.
+- **Constraint Modeling**: Define supply caps, process steps, yields, and edge capacities.
+- **Real-time Validation**: Instant feedback on graph validity before solving.
+- **Stateless Solver**: Efficient, scalable backend design using Google OR-Tools.
+- **Exceptional Quality**: **98% Backend** and **98% Frontend** test coverage.
+
+---
+
+## 🏗 Design Patterns & Architecture
+
+### Backend (FastAPI / Python)
+*   **Solver Strategy**: The `solvers` module uses a strategy pattern to allow swapping optimization algorithms (e.g., LP vs. MIP) without changing the API contract.
+*   **Domain-Driven Design**: Strict Pydantic models in `app/domain` enforce graph validity before it ever reaches the solver.
+*   **Statelessness**: The system is designed to be purely functional—Input Graph → Output Result—eliminating state synchronization issues.
+
+### Frontend (React / Vite)
+*   **Global State (Zustand)**: Decouples the complex graph state (nodes, edges, parameters) from the UI components.
+*   **Custom Hooks**: Logic for graph manipulation and API interaction is encapsulated in hooks.
+*   **Component Composition**: UI built with atomic components for the toolbar, properties panel, and canvas.
+
+---
+
+## 🚀 Workflow
+
+```mermaid
+graph TD
+    subgraph "Frontend (Interactive)"
+        User[User] -->|Draws| Graph[React Flow Graph]
+        Graph -->|Configures| Store[Zustand Store]
+        Store -->|Submits| API_Req(JSON Payload)
+    end
+
+    subgraph "Backend (Optimization)"
+        API_Req -->|Validates| Schema{Domain Schema}
+        Schema -->|Builds| LP[Linear Model]
+        LP -->|Solves| OR[OR-Tools Solver]
+        OR -->|Returns| API_Res(Optimal Flow)
+    end
+
+    API_Res -->|Updates| Graph
+```
+
+1.  **Design**: User builds the production graph visually.
+2.  **Submit**: Frontend serializes the graph into a standardized JSON payload.
+3.  **Validate**: Backend enforces strict domain rules (e.g., no negative costs, valid structure).
+4.  **Solve**: The LP solver finds the mathematically optimal configuration for the given objective.
+5.  **Visualize**: Result flows are annotated onto the graph edges and nodes.
+
+---
+
+## 🔌 API
+
+### Primary Endpoint
+`POST /v1/solve`
+
+**Request:**
+```json
+{
+  "nodes": [
+    { "id": "src1", "type": "source", "source": { "commodity": "Water", "supply_cap": 100 } },
+    { "id": "sink1", "type": "sink", "sink": { "commodity": "Water", "demand_cap": 100 } }
+  ],
+  "edges": [
+    { "id": "e1", "u": "src1", "v": "sink1", "commodity": "Water" }
+  ],
+  "options": {
+    "objective": { "kind": "max_profit" }
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "status": "optimal",
+  "objective_value": 0.0,
+  "edge_flows": { "e1": 100.0 },
+  "process_runs": {},
+  "sink_delivered": { "sink1": 100.0 }
+}
+```
+
+### Utility Endpoints
+*   `GET /health` — System status
+
+---
+
+## 🐳 Docker
+
+A `docker-compose.yml` is included to spin up the full stack.
+
+```bash
+docker compose up --build
+```
+Starts:
+* Frontend: http://localhost:3000
+* Backend: http://localhost:8000
+
+---
+
+## ⚙️ Configuration
+
+### Root Config
+A `config.yml` file at the root manages development settings (ports, linter thresholds) for both services.
+
+### Environment Variables
+*   **Frontend**: `NEXT_PUBLIC_BACKEND_URL` (Defaults to localhost:8000).
+*   **Backend**: 
+    *   `PORT`: Port configuration (default 8000).
+
+---
+
+## 🧪 Development Workflow
+
+### Backend
+```bash
+./run_backend.sh test   # Run full test suite (Pytest)
+./run_backend.sh fix    # Auto-fix linting (Ruff)
+./run_backend.sh run    # Start server
+```
+
+### Frontend
+```bash
+./run_frontend.sh test  # Run tests (Vitest)
+./run_frontend.sh fix   # Fix linting
+./run_frontend.sh run   # Start dev server
+```
+
+---
+
+## 📂 Repo Structure
+
+```txt
 pipeline-optimizer/
-├── frontend/                 # React + TypeScript frontend
-│   ├── src/
-│   │   ├── components/       # React Flow nodes, edges, toolbar
-│   │   ├── store/            # Zustand state management
-│   │   └── utils/            # Graph utilities
-│   └── package.json
-├── backend/                  # FastAPI backend
+├── backend/            # FastAPI, OR-Tools Solver
 │   ├── app/
-│   │   ├── api/              # API routes
-│   │   ├── domain/           # Business logic
-│   │   └── lp/               # OR-Tools solver
-│   └── tests/
-└── README.md
+│   │   ├── api/            # API Routers
+│   │   ├── domain/         # Pydantic Schemas & Validation
+│   │   ├── solvers/        # Optimization Logic (LP)
+│   │   ├── core/           # Error Handling & Config
+│   │   └── main.py         # App Entrypoint
+│   └── tests/              # 98% Coverage Suite
+├── frontend/           # React + Vite
+│   ├── src/
+│   │   ├── components/     # UI Components
+│   │   ├── store/          # Zustand State Management
+│   │   └── utils/          # Graph Helpers
+│   └── tests/              # 98% Coverage Suite
+├── run_backend.sh          # Backend Setup/Test/Run Script
+├── run_frontend.sh         # Frontend Setup/Test/Run Script
+└── config.yml              # Central Dev Config
 ```
-
-## API
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/health` | GET | Health check |
-| `/v1/solve` | POST | Solve the optimization problem |

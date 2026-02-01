@@ -328,7 +328,6 @@ sketch
 *.swo
 
 # Local data / outputs
-data/
 outputs/
 tmp/
 *.db
