@@ -23,10 +23,9 @@ def extract_solution(
     s = built.solver
     status_code = s.Solve()
 
-    # Status mapping (treat FEASIBLE as "optimal" for now, but add a message)
     status_map: Dict[_LpStatus, SolveStatus] = {
         pywraplp.Solver.OPTIMAL: SolveStatus.OPTIMAL,
-        pywraplp.Solver.FEASIBLE: SolveStatus.OPTIMAL,
+        pywraplp.Solver.FEASIBLE: SolveStatus.FEASIBLE,
         pywraplp.Solver.INFEASIBLE: SolveStatus.INFEASIBLE,
         pywraplp.Solver.UNBOUNDED: SolveStatus.UNBOUNDED,
     }
@@ -41,7 +40,7 @@ def extract_solution(
 
     message: Optional[str] = None
     if status_code == pywraplp.Solver.FEASIBLE:
-        message = "Solver returned FEASIBLE (treated as optimal)."
+        message = "Feasible plan found. Maximum profit has not been proven."
 
     # Solution values
     edge_flows: Dict[str, float] = {

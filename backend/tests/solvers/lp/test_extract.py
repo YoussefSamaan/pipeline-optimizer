@@ -29,14 +29,14 @@ class TestExtractSolution:
         assert isinstance(res.process_runs, dict)
         assert "snk" in res.sink_delivered
 
-    def test_extract_solution_feasible_maps_to_optimal_with_message(self, monkeypatch):
+    def test_extract_solution_preserves_feasible_status(self, monkeypatch):
         req = GraphScenarioFactory.simple_source_sink()
         built = build_lp(req)
 
         monkeypatch.setattr(built.solver, "Solve", lambda: pywraplp.Solver.FEASIBLE)
 
         res = extract_solution(req, built)
-        assert res.status == SolveStatus.OPTIMAL
+        assert res.status == SolveStatus.FEASIBLE
         assert res.message is not None
         assert "feasible" in res.message.lower()
 

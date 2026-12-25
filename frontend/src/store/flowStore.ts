@@ -15,6 +15,7 @@ import type {
 import {
     NodeType,
     SolveMode,
+    SolveStatus,
     ObjectiveKind,
     type NodeSpec,
     type EdgeSpec,
@@ -215,7 +216,10 @@ export const useFlowStore = create<FlowState>((set, get) => ({
             }
 
             const result: SolveResult = await response.json();
-            console.log('Solve result:', result);
+            if (result.status !== SolveStatus.OPTIMAL && result.status !== SolveStatus.FEASIBLE) {
+                alert(result.message || `No plan returned (${result.status}).`);
+                return;
+            }
 
             // Update Nodes with result data
             const updatedNodes = nodes.map(node => {
@@ -249,8 +253,11 @@ export const useFlowStore = create<FlowState>((set, get) => ({
 
             set({ nodes: updatedNodes, edges: updatedEdges });
 
-            const profit = result.objective_value !== undefined ? result.objective_value.toFixed(2) : 'N/A';
-            alert(`Solve successful! Profit: $${profit}`);
+            const summary = result.status === SolveStatus.FEASIBLE
+                ? 'Feasible plan. A higher profit may be possible.'
+                : 'Solve successful!';
+            const profit = result.objective_value == null ? 'N/A' : `$${result.objective_value.toFixed(2)}`;
+            alert(`${summary} Profit: ${profit}`);
         } catch (e) {
             console.error('Solve error:', e);
             alert('Error solving graph');

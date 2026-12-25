@@ -4,6 +4,7 @@ export enum SolveMode {
 
 export enum SolveStatus {
     OPTIMAL = "optimal",
+    FEASIBLE = "feasible",
     INFEASIBLE = "infeasible",
     UNBOUNDED = "unbounded",
     ERROR = "error",
@@ -100,7 +101,7 @@ export interface TightConstraint {
 
 export interface SolveResult {
     status: SolveStatus;
-    objective_value?: number;
+    objective_value?: number | null;
 
     edge_flows: Record<string, number>;
     process_runs: Record<string, number>;

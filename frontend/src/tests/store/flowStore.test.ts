@@ -111,6 +111,26 @@ describe('flowStore', () => {
         expect(edges.length).toBeGreaterThan(0);
     });
 
+    it('shows feasible profit without claiming optimality', async () => {
+        mockFetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ status: SolveStatus.FEASIBLE, objective_value: 75 })
+        });
+        const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => { });
+        await useFlowStore.getState().solve();
+        expect(alertMock).toHaveBeenCalledWith('Feasible plan. A higher profit may be possible. Profit: $75.00');
+    });
+
+    it('shows the solver explanation when no plan exists', async () => {
+        mockFetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ status: SolveStatus.INFEASIBLE, objective_value: null, message: 'Model is infeasible.' })
+        });
+        const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => { });
+        await useFlowStore.getState().solve();
+        expect(alertMock).toHaveBeenCalledWith('Model is infeasible.');
+    });
+
     it('solve - handles successful optimal solution', async () => {
         useFlowStore.setState({
             nodes: [

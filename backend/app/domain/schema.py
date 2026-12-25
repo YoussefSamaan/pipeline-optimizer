@@ -13,6 +13,7 @@ class SolveMode(str, Enum):
 
 class SolveStatus(str, Enum):
     OPTIMAL = "optimal"
+    FEASIBLE = "feasible"
     INFEASIBLE = "infeasible"
     UNBOUNDED = "unbounded"
     ERROR = "error"
