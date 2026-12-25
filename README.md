@@ -1,19 +1,11 @@
 # Production Planning Optimizer
 
-![Backend Coverage](https://img.shields.io/badge/Backend_Coverage-98%25-brightgreen)
-![Frontend Coverage](https://img.shields.io/badge/Frontend_Coverage-98%25-brightgreen)
 [![CI](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/ci.yml)
 [![Docker](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/docker.yml/badge.svg)](https://github.com/YoussefSamaan/pipeline-optimizer/actions/workflows/docker.yml)
 
-**Production Planning Optimizer** is an interactive **graph-based modeling tool** that solves complex production and workflow logistics. It allows users to visually design pipelines and uses **Linear Programming (LP)** to determine optimal flow rates and production quantities to maximize profit or efficiency.
+[View the project screenshots on my portfolio](https://youssefsamaan.netlify.app/projects#pipeline-optimizer)
 
-The system encapsulates a complete optimization lifecycle:
-1.  **Modeling**: Drag-and-drop interface to define Sources, Processes, and Sinks.
-2.  **Configuration**: Fine-tune capacities, costs, and yield ratios.
-3.  **Solver**: Mathematical optimization utilizing Google OR-Tools.
-4.  **Result**: Visual feedback on edge flows and node utilization.
-
-> **Target audience:** Supply chain planners, process engineers, and operations researchers.
+Draw a production line, set costs and capacity limits, then see how much to produce at each step to maximize profit. The optimizer uses Google OR-Tools to calculate flows and identify which constraints are limiting production.
 
 ---
 
@@ -29,7 +21,7 @@ The system encapsulates a complete optimization lifecycle:
 
 ## ⚡️ Try It Out (Local)
 
-Run the full stack immediately—**no external dependencies required**!
+Install Python 3.12 and Node.js 22 before starting.
 
 ### 1) Clone
 ```bash
@@ -57,11 +49,10 @@ cd pipeline-optimizer
 ## ✨ Features
 
 - **Visual Graph Editor**: Interactive UI using React Flow for designing production networks.
-- **Multi-Objective Optimization**: Maximize Profit, Consumption, or Production.
+- **Profit optimization**: Maximize revenue after supply and processing costs.
 - **Constraint Modeling**: Define supply caps, process steps, yields, and edge capacities.
 - **Real-time Validation**: Instant feedback on graph validity before solving.
 - **Stateless Solver**: Efficient, scalable backend design using Google OR-Tools.
-- **Exceptional Quality**: **98% Backend** and **98% Frontend** test coverage.
 
 ---
 
@@ -102,7 +93,7 @@ graph TD
 1.  **Design**: User builds the production graph visually.
 2.  **Submit**: Frontend serializes the graph into a standardized JSON payload.
 3.  **Validate**: Backend enforces strict domain rules (e.g., no negative costs, valid structure).
-4.  **Solve**: The LP solver finds the mathematically optimal configuration for the given objective.
+4.  **Solve**: The solver reports whether it proved the plan maximizes profit.
 5.  **Visualize**: Result flows are annotated onto the graph edges and nodes.
 
 ---
@@ -198,13 +189,13 @@ pipeline-optimizer/
 │   │   ├── solvers/        # Optimization Logic (LP)
 │   │   ├── core/           # Error Handling & Config
 │   │   └── main.py         # App Entrypoint
-│   └── tests/              # 98% Coverage Suite
+│   └── tests/              # Test suite
 ├── frontend/           # React + Vite
 │   ├── src/
 │   │   ├── components/     # UI Components
 │   │   ├── store/          # Zustand State Management
 │   │   └── utils/          # Graph Helpers
-│   └── tests/              # 98% Coverage Suite
+│   └── tests/              # Test suite
 ├── run_backend.sh          # Backend Setup/Test/Run Script
 ├── run_frontend.sh         # Frontend Setup/Test/Run Script
 └── config.yml              # Central Dev Config
